@@ -35,6 +35,9 @@ public class CompetitionCommandService {
             MatchType.FEMALE
     );
 
+    private final ClubCompetitionParticipants clubParticipants;
+    private final CompetitionAdminAuthorizationService authorization;
+
     private final TennisMatchScheduler scheduler;
     private final CompetitionService competitionService;
     private final CompetitionEntryCommandService competitionEntryCommandService;
@@ -51,7 +54,9 @@ public class CompetitionCommandService {
             GameService gameService,
             CompetitionStatService competitionStatService,
             CompetitionAdminTokenService competitionAdminTokenService,
-            CompetitionRepository competitionRepository
+            CompetitionRepository competitionRepository,
+            ClubCompetitionParticipants clubParticipants,
+            CompetitionAdminAuthorizationService authorization
     ) {
         this.scheduler = scheduler;
         this.competitionService = competitionService;
@@ -60,6 +65,8 @@ public class CompetitionCommandService {
         this.competitionStatService = competitionStatService;
         this.competitionAdminTokenService = competitionAdminTokenService;
         this.competitionRepository = competitionRepository;
+        this.clubParticipants = clubParticipants;
+        this.authorization = authorization;
     }
 
     @Transactional
@@ -102,6 +109,14 @@ public class CompetitionCommandService {
             boolean ownerResolved,
             ScheduleGenerationRequest scheduleGenerationRequest
     ) {
+        CompetitionCreateRequest originalRequest = request;
+        ClubCompetitionParticipants.Prepared prepared = null;
+        if (request.getClubPublicId() != null) {
+            prepared = clubParticipants.prepare(request, ownerUserId);
+            request = prepared.request();
+        } else if (request.isSkillBalancedSchedule() || request.getParticipants() != null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "참가자 선택과 실력 대진은 클럽에서 사용해 주세요.");
+        }
         Competition.CompetitionMode mode = resolveMode(request.getMode());
         validateRequest(request, mode);
 
@@ -118,7 +133,13 @@ public class CompetitionCommandService {
                 ? competitionService.createCompetition(request, rounds, seed, ownerUserId)
                 : competitionService.createCompetition(request, rounds, seed);
 
+        if (prepared != null) competition.connectClub(prepared.club().getId(), originalRequest.getStartAt());
+
         Map<String, CompetitionEntry> entriesByPlayerKey = competitionEntryCommandService.createCompetitionEntries(competition, request);
+        if (prepared != null) {
+            clubParticipants.snapshot(prepared, entriesByPlayerKey);
+            if (originalRequest.isSkillBalancedSchedule()) scheduleGenerationRequest = clubParticipants.schedule(prepared, seed);
+        }
         int scheduleGames = mode == Competition.CompetitionMode.CLUB_SESSION ? rounds : request.getTotalGames();
         ScheduleResult result = scheduleGenerationRequest == null
                 ? generateSchedule(request, mode, scheduleGames, seed)
@@ -196,6 +217,15 @@ public class CompetitionCommandService {
         Competition competition = competitionRepository
                 .findByPublicIdAndOwnerUserId(publicId, ownerUserId)
                 .orElseThrow(() -> new NotFoundException(ExceptionCode.NOT_FOUND));
+        if (competition.getClubId() != null) authorization.validateManagementAccess(competition, ownerUserId, null);
+        competition.delete(LocalDateTime.now());
+    }
+
+    @Transactional
+    public void deleteCompetition(String publicId, Long currentUserId, String adminToken) {
+        Competition competition = competitionRepository.findByPublicIdAndDeletedAtIsNullForUpdate(publicId)
+                .orElseThrow(() -> new NotFoundException(ExceptionCode.NOT_FOUND));
+        authorization.validateManagementAccess(competition, currentUserId, adminToken);
         competition.delete(LocalDateTime.now());
     }
 
@@ -205,6 +235,9 @@ public class CompetitionCommandService {
                 .findByPublicIdAndDeletedAtIsNull(publicId)
                 .orElseThrow(() -> new NotFoundException(ExceptionCode.NOT_FOUND));
 
+        if (competition.getClubId() != null) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "클럽 대진표는 개인 소유로 저장할 수 없습니다.");
+        }
         if (ownerUserId.equals(competition.getOwnerUserId())) {
             return;
         }

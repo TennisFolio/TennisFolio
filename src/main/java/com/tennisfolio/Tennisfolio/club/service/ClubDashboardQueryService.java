@@ -45,7 +45,7 @@ public class ClubDashboardQueryService {
     ) {
         Club club = clubAccessService.requireOperator(clubPublicId, currentUserId);
         DashboardMonthSelection selection = selectDashboardMonth(club, requestedMonth, memberFilter, page);
-        return toResponse(selection.period(), selection.dashboardData(), selection.hasMeetingHistory());
+        return toResponse(selection.period(), selection.dashboardData(), selection.hasCompetitionHistory());
     }
 
     private DashboardMonthSelection selectDashboardMonth(
@@ -62,22 +62,22 @@ public class ClubDashboardQueryService {
         DashboardMonthSelection currentSelection = dashboardMonthSelection(
                 club.getId(), currentMonth, memberFilter, page, true
         );
-        if (currentSelection.dashboardData().getMeetingCount() > 0) {
+        if (currentSelection.dashboardData().getCompetitionCount() > 0) {
             return currentSelection;
         }
 
-        LocalDateTime latestMeetingStartAt = dashboardQueryRepository.findLatestActiveMeetingStartAt(
+        LocalDateTime latestCompetitionStartAt = dashboardQueryRepository.findLatestActiveCompetitionStartAt(
                 club.getId(),
                 currentSelection.period().getToDateTime()
         );
-        if (latestMeetingStartAt == null) {
+        if (latestCompetitionStartAt == null) {
             return new DashboardMonthSelection(currentSelection.period(), currentSelection.dashboardData(), false);
         }
 
-        YearMonth latestMeetingMonth = YearMonth.from(latestMeetingStartAt);
-        return latestMeetingMonth.equals(currentMonth)
+        YearMonth latestCompetitionMonth = YearMonth.from(latestCompetitionStartAt);
+        return latestCompetitionMonth.equals(currentMonth)
                 ? currentSelection
-                : dashboardMonthSelection(club.getId(), latestMeetingMonth, memberFilter, page, true);
+                : dashboardMonthSelection(club.getId(), latestCompetitionMonth, memberFilter, page, true);
     }
 
     private DashboardMonthSelection dashboardMonthSelection(
@@ -85,7 +85,7 @@ public class ClubDashboardQueryService {
             YearMonth yearMonth,
             ClubDashboardMemberFilter memberFilter,
             int page,
-            boolean hasMeetingHistory
+            boolean hasCompetitionHistory
     ) {
         ClubDashboardPeriod period = new ClubDashboardPeriod(yearMonth);
         ClubDashboardMonthlyData dashboardData = dashboardQueryRepository.findMonthlyDashboardData(
@@ -96,7 +96,7 @@ public class ClubDashboardQueryService {
                 page,
                 10
         );
-        return new DashboardMonthSelection(period, dashboardData, hasMeetingHistory);
+        return new DashboardMonthSelection(period, dashboardData, hasCompetitionHistory);
     }
 
     private YearMonth requireSelectableMonth(YearMonth yearMonth) {
@@ -110,27 +110,27 @@ public class ClubDashboardQueryService {
     private ClubDashboardResponse toResponse(
             ClubDashboardPeriod period,
             ClubDashboardMonthlyData dashboardData,
-            boolean hasMeetingHistory
+            boolean hasCompetitionHistory
     ) {
         return new ClubDashboardResponse(
                 period,
                 dashboardData.getActiveMemberCount(),
-                dashboardData.getMeetingCount(),
+                dashboardData.getCompetitionCount(),
                 new ClubDashboardMemberParticipation(
                         dashboardData.getParticipantCount(),
                         calculateParticipationRate(dashboardData),
                         dashboardData.getMembers()
                 ),
                 calculateMemberGuestRatio(dashboardData),
-                dashboardData.getMeetings(),
-                hasMeetingHistory
+                dashboardData.getCompetitions(),
+                hasCompetitionHistory
         );
     }
 
     private record DashboardMonthSelection(
             ClubDashboardPeriod period,
             ClubDashboardMonthlyData dashboardData,
-            boolean hasMeetingHistory
+            boolean hasCompetitionHistory
     ) {
     }
 
@@ -144,14 +144,14 @@ public class ClubDashboardQueryService {
     }
 
     private ClubDashboardMemberGuestRatio calculateMemberGuestRatio(ClubDashboardMonthlyData dashboardData) {
-        long totalAttendanceCount = dashboardData.getMemberAttendanceCount() + dashboardData.getGuestAttendanceCount();
-        int memberRate = totalAttendanceCount == 0 ? 0
-                : (int) Math.round((double) dashboardData.getMemberAttendanceCount() / totalAttendanceCount * 100);
+        long totalRegistrationCount = dashboardData.getMemberRegistrationCount() + dashboardData.getGuestRegistrationCount();
+        int memberRate = totalRegistrationCount == 0 ? 0
+                : (int) Math.round((double) dashboardData.getMemberRegistrationCount() / totalRegistrationCount * 100);
         return new ClubDashboardMemberGuestRatio(
-                dashboardData.getMemberAttendanceCount(),
-                dashboardData.getGuestAttendanceCount(),
+                dashboardData.getMemberRegistrationCount(),
+                dashboardData.getGuestRegistrationCount(),
                 memberRate,
-                totalAttendanceCount == 0 ? 0 : 100 - memberRate
+                totalRegistrationCount == 0 ? 0 : 100 - memberRate
         );
     }
 

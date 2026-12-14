@@ -1,7 +1,7 @@
 import { genderLabel } from './clubUtils';
-import MeetingListSection from '../meeting/list/MeetingListSection';
 
-function formatMeetingMonth(monthValue) {
+
+function formatCompetitionMonth(monthValue) {
   const [year, month] = monthValue.split('-').map(Number);
   return `${year}년 ${month}월`;
 }
@@ -12,19 +12,20 @@ function ClubDetailView({
   activeTab,
   members,
   sortedMembers,
-  visibleMeetings,
-  selectedMeetingMonth,
+  visibleCompetitions,
+  selectedCompetitionMonth,
   memberQuery,
   isMembersLoading,
-  isMeetingsLoading,
+  isCompetitionsLoading,
   onChangeTab,
-  onPreviousMeetingMonth,
-  onNextMeetingMonth,
+  onPreviousCompetitionMonth,
+  onNextCompetitionMonth,
   onChangeMemberQuery,
   onEditClub,
   onOpenDashboard,
-  onAddMeeting,
-  onOpenMeeting,
+  onAddCompetition,
+  onOpenCompetition,
+  onDeleteCompetition,
   onOpenMemberManagement,
   onBackToClubs,
 }) {
@@ -50,11 +51,11 @@ function ClubDetailView({
 
       <div className="club-tabs">
         <button
-          className={`club-button ${activeTab === 'meetings' ? 'primary' : ''}`}
+          className={`club-button ${activeTab === 'competitions' ? 'primary' : ''}`}
           type="button"
-          onClick={() => onChangeTab('meetings')}
+          onClick={() => onChangeTab('competitions')}
         >
-          모임
+          대진표
         </button>
         <button
           className={`club-button ${activeTab === 'members' ? 'primary' : ''}`}
@@ -65,17 +66,17 @@ function ClubDetailView({
         </button>
       </div>
 
-      {activeTab === 'meetings' && (
+      {activeTab === 'competitions' && (
         <section className="club-section">
           <div className="club-section-title">
-            <h2>모임</h2>
-            <div className="club-meeting-actions">
-              <div className="club-dashboard-month-nav" aria-label="모임 월 이동">
-                <button type="button" aria-label="이전 달" onClick={onPreviousMeetingMonth}>
+            <h2>대진표</h2>
+            <div className="club-competition-actions">
+              <div className="club-dashboard-month-nav" aria-label="대진표 월 이동">
+                <button type="button" aria-label="이전 달" onClick={onPreviousCompetitionMonth}>
                   ‹
                 </button>
-                <strong>{formatMeetingMonth(selectedMeetingMonth)}</strong>
-                <button type="button" aria-label="다음 달" onClick={onNextMeetingMonth}>
+                <strong>{formatCompetitionMonth(selectedCompetitionMonth)}</strong>
+                <button type="button" aria-label="다음 달" onClick={onNextCompetitionMonth}>
                   ›
                 </button>
               </div>
@@ -83,41 +84,37 @@ function ClubDetailView({
                 <button
                   className="club-button small accent"
                   type="button"
-                  onClick={onAddMeeting}
+                  onClick={onAddCompetition}
                 >
-                  모임 추가
+                  대진표 추가
                 </button>
               )}
             </div>
           </div>
-          {isMeetingsLoading && (
-            <div className="club-scroll-list club-meeting-list">
+          {isCompetitionsLoading && (
+            <div className="club-scroll-list club-competition-list">
               <article className="club-row">
-                <p className="club-row-sub">모임 목록을 불러오는 중입니다.</p>
+                <p className="club-row-sub">대진표 목록을 불러오는 중입니다.</p>
               </article>
             </div>
           )}
-          {!isMeetingsLoading && visibleMeetings.length === 0 && (
-            <div className="club-scroll-list club-meeting-list">
+          {!isCompetitionsLoading && visibleCompetitions.length === 0 && (
+            <div className="club-scroll-list club-competition-list">
               <article className="club-row">
                 <p className="club-row-sub">
-                  {formatMeetingMonth(selectedMeetingMonth)}에 등록된 모임이 없습니다.
+                  {formatCompetitionMonth(selectedCompetitionMonth)}에 등록된 대진표가 없습니다.
                 </p>
               </article>
             </div>
           )}
-          {!isMeetingsLoading && visibleMeetings.length > 0 && (
-            <MeetingListSection
-              meetings={visibleMeetings}
-              hasMoreMeetings={false}
-              onLoadMore={() => {}}
-              onOpen={(meetingPublicId) => {
-                const meeting = visibleMeetings.find(({ publicId }) => publicId === meetingPublicId);
-                if (meeting) {
-                  onOpenMeeting(meeting);
-                }
-              }}
-            />
+          {!isCompetitionsLoading && visibleCompetitions.length > 0 && (
+            <div className="club-scroll-list club-competition-list">
+              {visibleCompetitions.map((competition) => <article className="club-row" key={competition.publicId}>
+                <div><strong>{competition.name}</strong><p className="club-row-sub">{competition.startAt?.replace('T', ' ')} · 참가 {(competition.maleCount ?? 0) + (competition.femaleCount ?? 0)}명</p></div>
+                <button className="club-button" type="button" onClick={() => onOpenCompetition(competition)}>대진표 보기</button>
+                {isAdmin && <button className="club-button" type="button" onClick={() => onDeleteCompetition(competition)}>삭제</button>}
+              </article>)}
+            </div>
           )}
         </section>
       )}

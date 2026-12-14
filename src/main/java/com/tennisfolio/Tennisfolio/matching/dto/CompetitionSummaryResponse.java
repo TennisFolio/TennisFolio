@@ -21,6 +21,13 @@ public class CompetitionSummaryResponse {
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;
 
+    private LocalDateTime startAt;
+
+    public CompetitionSummaryResponse(String publicId, String name, Integer maleCount, Integer femaleCount,
+            Integer courtCount, Integer rounds, String status, String mode, LocalDateTime createdAt) {
+        this(publicId, name, maleCount, femaleCount, courtCount, rounds, status, mode, createdAt, null);
+    }
+
     public static CompetitionSummaryResponse from(Competition competition) {
         return new CompetitionSummaryResponse(
                 competition.getPublicId(),
@@ -33,7 +40,8 @@ public class CompetitionSummaryResponse {
                 competition.getMode() == null
                         ? Competition.CompetitionMode.FIXED_SCHEDULE.name()
                         : competition.getMode().name(),
-                competition.getCreateDt()
+                competition.getCreateDt(),
+                competition.getStartAt()
         );
     }
 }

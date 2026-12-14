@@ -31,11 +31,30 @@ public class CompetitionEntry extends BaseTimeEntity {
     @Column(name = "STATUS", nullable = false)
     private EntryStatus status = EntryStatus.ACTIVE;
 
+    @Column(name = "REGISTRATION_VERIFIED", nullable = false)
+    private boolean registrationVerified = true;
+
 
     public CompetitionEntry(Competition competition, String playerName, Gender gender) {
         this.competition = competition;
         this.playerName = playerName;
         this.gender = gender;
+    }
+
+    @Column(name = "CLUB_MEMBER_ID")
+    private Long clubMemberId;
+    @Column(name = "SKILL_TIER_ID")
+    private Long skillTierId;
+    @Column(name = "SKILL_TIER_NAME")
+    private String skillTierName;
+    @Column(name = "SKILL_LEVEL")
+    private Integer skillLevel;
+
+    public void snapshotParticipant(Long clubMemberId, Long tierId, String tierName, Integer level) {
+        this.clubMemberId = clubMemberId;
+        this.skillTierId = tierId;
+        this.skillTierName = tierName;
+        this.skillLevel = level;
     }
 
     public void updatePlayerName(String playerName) {

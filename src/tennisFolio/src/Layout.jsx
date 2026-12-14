@@ -113,10 +113,6 @@ function Layout({ children, currentUser, onLogout }) {
     navigate('/me/competitions');
   };
 
-  const navigateToMeetings = () => {
-    closeManageSurfaces();
-    navigate('/meetings');
-  };
 
   const navigateToClubs = () => {
     closeManageSurfaces();
@@ -166,14 +162,6 @@ function Layout({ children, currentUser, onLogout }) {
                     onClick={navigateToMyCompetitions}
                   >
                     경기 관리
-                  </button>
-                  <button
-                    type="button"
-                    className="header-manage-popover-item header-my-meetings-button"
-                    role="menuitem"
-                    onClick={navigateToMeetings}
-                  >
-                    모임 관리
                   </button>
                   <button
                     type="button"
@@ -258,13 +246,6 @@ function Layout({ children, currentUser, onLogout }) {
                 onClick={navigateToMyCompetitions}
               >
                 경기 관리
-              </button>
-              <button
-                type="button"
-                className="account-my-competitions-button"
-                onClick={navigateToMeetings}
-              >
-                모임 관리
               </button>
               <button
                 type="button"

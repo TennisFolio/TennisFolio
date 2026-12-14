@@ -13,10 +13,9 @@ public class ClubDashboardData {
     private final List<ClubDashboardGenderCount> genderCounts;
     private final List<ClubDashboardSkillTierCount> skillTierCounts;
     private final long unclassifiedSkillMemberCount;
-    private final long meetingCount;
-    private final long cancelledMeetingCount;
-    private final long memberAttendanceCount;
-    private final long guestAttendanceCount;
+    private final long competitionCount;
+    private final long memberRegistrationCount;
+    private final long guestRegistrationCount;
     private final long participantCount;
-    private final List<ClubDashboardRecentMeeting> recentMeetings;
+    private final List<ClubDashboardRecentCompetition> recentCompetitions;
 }

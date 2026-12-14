@@ -40,17 +40,14 @@ public class SecurityConfig {
                                 "/api/auth/reissue",
                                 "/api/auth/reIssue"
                         ).permitAll()
-                        .requestMatchers(HttpMethod.GET, "/api/meetings", "/api/meetings/*").permitAll()
                         .requestMatchers(
                                 "/api/auth/me",
                                 "/api/auth/profile",
                                 "/api/auth/me/competitions",
                                 "/api/auth/me/competitions/*",
-                                "/api/auth/me/competitions/*/claim",
-                                "/api/me/meetings"
+                                "/api/auth/me/competitions/*/claim"
                         ).authenticated()
                         .requestMatchers("/api/clubs", "/api/clubs/**").authenticated()
-                        .requestMatchers("/api/meetings", "/api/meetings/**").authenticated()
                         .anyRequest().permitAll()
                 )
                 .exceptionHandling(exception -> exception

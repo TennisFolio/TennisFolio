@@ -1,0 +1,220 @@
+@import '../../styles/competition-theme.css';
+
+.club-competition-create {
+  color: var(--competition-text-body);
+  line-height: 1.5;
+}
+
+.club-competition-back {
+  display: inline-flex;
+  margin-bottom: 14px;
+  color: var(--competition-text-muted);
+  font-size: 13px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.club-competition-create form {
+  display: grid;
+  gap: 16px;
+}
+
+.club-competition-create > .competition-message {
+  margin: 0 0 16px;
+}
+
+.club-competition-create form > .competition-message {
+  margin: 0;
+}
+
+.club-competition-settings,
+.club-competition-roster {
+  padding: 18px;
+}
+
+.club-competition-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.club-competition-field {
+  display: grid;
+  min-width: 0;
+  gap: 7px;
+  color: var(--competition-text-strong);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.club-competition-field:nth-child(-n + 2) {
+  grid-column: 1 / -1;
+}
+
+.club-competition-create input,
+.club-competition-create select,
+.club-competition-create button {
+  box-sizing: border-box;
+  font: inherit;
+}
+
+.club-competition-create input:not([type='checkbox']),
+.club-competition-create select {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px;
+  border: 1px solid var(--competition-border-strong);
+  border-radius: 10px;
+  background: var(--competition-surface);
+  color: var(--competition-primary);
+}
+
+.club-competition-create input[type='checkbox'] {
+  flex: 0 0 18px;
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  accent-color: var(--competition-primary);
+}
+
+.club-competition-options {
+  display: grid;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.club-competition-option,
+.club-competition-member-grid label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 48px;
+  padding: 12px;
+  border: 1px solid var(--competition-border);
+  border-radius: 12px;
+  background: var(--competition-surface-soft);
+  color: var(--competition-text-strong);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.club-competition-option:has(input:checked),
+.club-competition-member-grid label:has(input:checked) {
+  border-color: var(--competition-primary);
+}
+
+.club-competition-option small,
+.club-competition-member-grid small {
+  display: block;
+  margin-top: 3px;
+  color: var(--competition-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.club-competition-member-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.club-competition-member-grid label span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.club-competition-member-grid strong {
+  font-weight: 800;
+}
+
+.club-competition-roster h3 {
+  margin: 20px 0 10px;
+  color: var(--competition-text-strong);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.club-competition-guest {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+  margin-bottom: 12px;
+  padding: 12px;
+  border: 1px solid var(--competition-border);
+  border-radius: 12px;
+  background: var(--competition-surface-soft);
+}
+
+.club-competition-create button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--competition-border-strong);
+  border-radius: 10px;
+  background: var(--competition-surface);
+  color: var(--competition-text-body);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.club-competition-create .club-competition-guest-remove {
+  border-color: var(--competition-danger-border);
+  background: var(--competition-danger-bg);
+  color: var(--competition-danger);
+}
+
+.club-competition-selection-count {
+  margin-top: 16px;
+  padding-top: 14px;
+  border-top: 1px solid var(--competition-border);
+  color: var(--competition-text-muted);
+  font-size: 13px;
+}
+
+.club-competition-selection-count strong {
+  color: var(--competition-primary);
+  font-weight: 800;
+}
+
+.club-competition-create .club-competition-submit {
+  width: 100%;
+  min-height: 54px;
+  border-color: var(--competition-primary);
+  background: var(--competition-primary);
+  color: var(--competition-text-inverse);
+  font-size: 16px;
+  font-weight: 800;
+}
+
+.club-competition-create .club-competition-submit:hover:not(:disabled) {
+  background: var(--competition-primary-hover);
+}
+
+.club-competition-create button:disabled {
+  border-color: var(--competition-primary-disabled);
+  background: var(--competition-primary-disabled);
+  color: var(--competition-text-muted);
+  cursor: wait;
+}
+
+.club-competition-create :is(a, button, input, select):focus-visible {
+  outline: 2px solid var(--competition-primary);
+  outline-offset: 3px;
+}
+
+.club-competition-loading {
+  padding: 20px;
+  text-align: center;
+}
+
+@media (max-width: 380px) {
+  .club-competition-settings,
+  .club-competition-roster {
+    padding: 14px;
+  }
+
+  .club-competition-member-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

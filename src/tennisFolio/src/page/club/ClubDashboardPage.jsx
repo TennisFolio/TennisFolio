@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import DashboardKpiCards from '../../components/club/dashboard/DashboardKpiCards';
 import MemberParticipationPanel from '../../components/club/dashboard/MemberParticipationPanel';
-import MonthlyMeetingsPanel from '../../components/club/dashboard/MonthlyMeetingsPanel';
+import MonthlyCompetitionsPanel from '../../components/club/dashboard/MonthlyCompetitionsPanel';
 import ClubDashboardLayout from '../../components/club/dashboard/ClubDashboardLayout';
 import ClubMessage from '../../components/club/ClubMessage';
 import ClubState from '../../components/club/ClubState';
@@ -63,7 +63,7 @@ function ClubDashboardPage({ currentUser }) {
         if (!cancelled) {
           const nextDashboard = unwrapData(response, null);
           setDashboard(nextDashboard);
-          if (!requestedMonth && nextDashboard?.period && nextDashboard.hasMeetingHistory !== false) {
+          if (!requestedMonth && nextDashboard?.period && nextDashboard.hasCompetitionHistory !== false) {
             setSearchParams((currentParams) => {
               if (currentParams.has('month')) {
                 return currentParams;
@@ -136,19 +136,19 @@ function ClubDashboardPage({ currentUser }) {
             </ClubState>
           </div>
         ) : (
-          dashboard.hasMeetingHistory === false ? (
+          dashboard.hasCompetitionHistory === false ? (
             <div className="club-dashboard-error-state">
               <ClubState
                 eyebrow="BACKOFFICE"
-                title="아직 모임 이력이 없습니다"
-                description="첫 모임을 만들면 월별 운영 현황과 회원 참여를 확인할 수 있습니다."
+                title="아직 대진표 이력이 없습니다"
+                description="첫 대진표를 만들면 월별 운영 현황과 회원 참여를 확인할 수 있습니다."
               >
                 <button
                   className="club-button primary"
                   type="button"
-                  onClick={() => navigate(`/clubs/${clubPublicId}/meetings/new`)}
+                  onClick={() => navigate(`/clubs/${clubPublicId}/competitions/new`)}
                 >
-                  모임 만들기
+                  대진표 만들기
                 </button>
               </ClubState>
             </div>
@@ -157,7 +157,7 @@ function ClubDashboardPage({ currentUser }) {
             <header className="club-dashboard-heading">
               <div>
                 <h1>월별 운영 현황</h1>
-                <p>선택한 달의 모임과 회원 참여를 확인합니다.</p>
+                <p>선택한 달의 대진표와 회원 참여를 확인합니다.</p>
               </div>
               <div className="club-dashboard-month-nav" aria-label="기준 월 이동">
                 <button type="button" aria-label="이전 달" onClick={() => changeMonth(-1)}>‹</button>
@@ -166,7 +166,8 @@ function ClubDashboardPage({ currentUser }) {
               </div>
             </header>
             <ClubMessage error={error} />
-            <DashboardKpiCards dashboard={dashboard} />
+            <p className="club-dashboard-empty">운영 일시와 등록 참가자 기준 통계입니다. 과거 참석 응답은 합산하지 않으며, 회원 연결을 확인할 수 없는 이전 기록은 참가 통계에서 제외합니다.</p>
+              <DashboardKpiCards dashboard={dashboard} />
             <section className="club-dashboard-details">
               <MemberParticipationPanel
                 activeMemberCount={dashboard.activeMemberCount}
@@ -175,8 +176,8 @@ function ClubDashboardPage({ currentUser }) {
                 onFilterChange={changeMemberFilter}
                 onPageChange={setMemberPage}
               />
-              <MonthlyMeetingsPanel
-                meetings={dashboard.meetings ?? []}
+              <MonthlyCompetitionsPanel
+                competitions={dashboard.competitions ?? []}
                 year={dashboard.period?.year ?? selectedMonth.year}
                 month={dashboard.period?.month ?? selectedMonth.month}
               />

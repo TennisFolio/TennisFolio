@@ -15,7 +15,6 @@ import com.tennisfolio.Tennisfolio.matching.repository.CompetitionEntryRepositor
 import com.tennisfolio.Tennisfolio.matching.repository.CompetitionRepository;
 import com.tennisfolio.Tennisfolio.matching.repository.CompetitionStatRepository;
 import com.tennisfolio.Tennisfolio.matching.repository.GameEntryRepository;
-import com.tennisfolio.Tennisfolio.meeting.repository.MeetingRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,22 +33,19 @@ public class CompetitionQueryService {
     private final CompetitionStatRepository competitionStatRepository;
     private final GameEntryRepository gameEntryRepository;
     private final CompetitionAdminAuthorizationService competitionAdminAuthorizationService;
-    private final MeetingRepository meetingRepository;
 
     public CompetitionQueryService(
             CompetitionRepository competitionRepository,
             CompetitionEntryRepository competitionEntryRepository,
             CompetitionStatRepository competitionStatRepository,
             GameEntryRepository gameEntryRepository,
-            CompetitionAdminAuthorizationService competitionAdminAuthorizationService,
-            MeetingRepository meetingRepository
+            CompetitionAdminAuthorizationService competitionAdminAuthorizationService
     ) {
         this.competitionRepository = competitionRepository;
         this.competitionEntryRepository = competitionEntryRepository;
         this.competitionStatRepository = competitionStatRepository;
         this.gameEntryRepository = gameEntryRepository;
         this.competitionAdminAuthorizationService = competitionAdminAuthorizationService;
-        this.meetingRepository = meetingRepository;
     }
 
     @Transactional(readOnly = true)
@@ -64,9 +60,7 @@ public class CompetitionQueryService {
         List<GameEntry> gameEntries = gameEntryRepository.findScheduleEntriesByCompetitionId(competition.getId());
         boolean manageableByCurrentUser = competitionAdminAuthorizationService
                 .canManageByIdentity(competition, currentUserId);
-        boolean clubMeeting = meetingRepository.findByCompetitionIdAndDeletedAtIsNull(competition.getId())
-                .map(meeting -> meeting.getClubId() != null)
-                .orElse(false);
+        boolean clubCompetition = competition.getClubId() != null;
 
         return CompetitionDetailResponse.from(
                 competition,
@@ -74,7 +68,7 @@ public class CompetitionQueryService {
                 gameEntries,
                 currentUserId,
                 manageableByCurrentUser,
-                clubMeeting
+                clubCompetition
         );
     }
 

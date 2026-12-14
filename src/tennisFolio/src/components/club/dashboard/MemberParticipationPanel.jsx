@@ -23,7 +23,7 @@ function MemberParticipationPanel({ activeMemberCount, participation, memberFilt
       <header className="club-dashboard-section-header">
         <div>
           <h2>회원 참여 현황</h2>
-          <p>선택한 달 모임에 한 번 이상 참석한 활성 회원 기준입니다.</p>
+          <p>선택한 달 대진표에 참가자로 등록된 활성 회원 기준입니다. 실제 출석과는 다릅니다.</p>
         </div>
       </header>
       <div className="club-dashboard-member-filters" aria-label="회원 참여 상태 필터">
@@ -44,16 +44,16 @@ function MemberParticipationPanel({ activeMemberCount, participation, memberFilt
         <div className="club-dashboard-table-wrap">
           <table className="club-dashboard-table">
             <thead>
-              <tr><th>회원</th><th>이번 달 참석</th><th>상태</th></tr>
+              <tr><th>회원</th><th>이번 달 등록 참가</th><th>상태</th></tr>
             </thead>
             <tbody>
               {content.map((member) => {
-                const attended = member.attendanceCount > 0;
+                const attended = member.registrationCount > 0;
                 return (
                   <tr key={member.memberId}>
                     <td>{member.memberName}</td>
-                    <td className={attended ? 'attendance' : ''}>{member.attendanceCount}회</td>
-                    <td className={attended ? 'attendance' : 'not-attending'}>{attended ? '참여' : '미참여'}</td>
+                    <td className={attended ? 'registration' : ''}>{member.registrationCount}회</td>
+                    <td className={attended ? 'registration' : 'not-attending'}>{attended ? '참여' : '미참여'}</td>
                   </tr>
                 );
               })}

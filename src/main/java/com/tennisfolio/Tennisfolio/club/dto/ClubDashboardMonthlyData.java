@@ -10,10 +10,10 @@ import java.util.List;
 public class ClubDashboardMonthlyData {
 
     private final long activeMemberCount;
-    private final long meetingCount;
-    private final long memberAttendanceCount;
-    private final long guestAttendanceCount;
+    private final long competitionCount;
+    private final long memberRegistrationCount;
+    private final long guestRegistrationCount;
     private final long participantCount;
     private final ClubDashboardMemberPage members;
-    private final List<ClubDashboardMonthlyMeeting> meetings;
+    private final List<ClubDashboardMonthlyCompetition> competitions;
 }

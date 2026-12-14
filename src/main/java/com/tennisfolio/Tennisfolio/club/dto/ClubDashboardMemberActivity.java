@@ -9,5 +9,5 @@ public class ClubDashboardMemberActivity {
 
     private final Long memberId;
     private final String memberName;
-    private final long attendanceCount;
+    private final long registrationCount;
 }

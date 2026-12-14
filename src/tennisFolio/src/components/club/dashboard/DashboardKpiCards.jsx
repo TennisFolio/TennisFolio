@@ -10,9 +10,9 @@ function DashboardKpiCards({ dashboard }) {
         <p>참여 회원 {participation.participantCount ?? 0}명 / 활성 회원 {dashboard.activeMemberCount ?? 0}명</p>
       </article>
       <article className="club-dashboard-card">
-        <span className="club-dashboard-label">이달 모임 수</span>
-        <strong className="club-dashboard-number">{dashboard.meetingCount}회</strong>
-        <p>취소된 모임은 제외</p>
+        <span className="club-dashboard-label">이달 대진표 수</span>
+        <strong className="club-dashboard-number">{dashboard.competitionCount}회</strong>
+        <p>삭제된 대진표 제외</p>
       </article>
       <article className="club-dashboard-card">
         <span className="club-dashboard-label">회원 / 게스트 비율</span>
@@ -21,7 +21,7 @@ function DashboardKpiCards({ dashboard }) {
           <span className="club-dashboard-ratio-member" style={{ width: `${ratio.memberRate ?? 0}%` }} />
           <span className="club-dashboard-ratio-guest" style={{ width: `${ratio.guestRate ?? 0}%` }} />
         </div>
-        <p>실제 참석 인원 기준</p>
+        <p>검증된 등록 참가 건수 기준</p>
       </article>
     </section>
   );

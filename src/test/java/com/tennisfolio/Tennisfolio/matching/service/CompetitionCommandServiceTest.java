@@ -61,7 +61,9 @@ class CompetitionCommandServiceTest {
                 gameService,
                 competitionStatService,
                 competitionAdminTokenService,
-                competitionRepository
+                competitionRepository,
+                null,
+                null
         );
     }
 
@@ -90,7 +92,7 @@ class CompetitionCommandServiceTest {
         CompetitionCreateResponse response = service.createCompetition(request);
 
         assertEquals("public-id", response.getPublicId());
-        assertEquals("creator-token", response.getCompetitionAdminToken());
+        assertEquals("creator-token", response.getEditToken());
         verify(competitionEntryCommandService).createCompetitionEntries(competition, request);
         verify(gameService).saveSchedule(competition, scheduleResult, entriesByPlayerName);
         verify(competitionStatService).createCompetitionStat(competition, scheduleResult, entriesByPlayerName);

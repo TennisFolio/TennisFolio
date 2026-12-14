@@ -19,6 +19,11 @@ public class CompetitionCreateRequest {
     private final List<String> femalePlayerNames;
     private final boolean sameGenderDoublesOnly;
 
+    @lombok.Setter @JsonProperty private String clubPublicId;
+    @lombok.Setter @JsonProperty private java.time.LocalDateTime startAt;
+    @lombok.Setter @JsonProperty private List<CompetitionParticipantRequest> participants;
+    @lombok.Setter @JsonProperty private boolean skillBalancedSchedule;
+
     @JsonCreator
     public CompetitionCreateRequest(
             @JsonProperty("mode") String mode,

@@ -344,11 +344,12 @@ function CompetitionDetail() {
   }
 
   const canManage =
-    Boolean(adminToken) || competition?.manageableByCurrentUser === true;
+    competition?.manageableByCurrentUser === true ||
+    (competition?.clubCompetition !== true && Boolean(adminToken));
   const isClubSession = competition?.mode === 'CLUB_SESSION';
-  const isClubMeeting = competition?.clubMeeting === true;
+  const isClubCompetition = competition?.clubCompetition === true;
   const requiresAdminPasswordBeforeShare =
-    !isClubMeeting && canManage && competition?.adminPasswordSet === false;
+    !isClubCompetition && canManage && competition?.adminPasswordSet === false;
   const isManageAccessMissing = false;
   const showFullHeader = true;
   const adminRequestOptions = {
@@ -378,7 +379,7 @@ function CompetitionDetail() {
   const requestedView = searchParams.get('view');
   const claimAfterLogin = searchParams.get('claimAfterLogin') === '1';
   const canShowAccountClaim =
-    competition?.ownerUserIdSet === false && Boolean(adminToken);
+    !isClubCompetition && competition?.ownerUserIdSet === false && Boolean(adminToken);
   const isAccountLoggedIn = Boolean(accountUser);
   const accountClaimTitle = isAccountLoggedIn
     ? '이 경기를 내 계정에 저장할 수 있어요.'
@@ -437,7 +438,7 @@ function CompetitionDetail() {
   };
 
   const openAdminPasswordSetup = () => {
-    if (!canManage || competition?.adminPasswordSet !== false) {
+    if (isClubCompetition || !canManage || competition?.adminPasswordSet !== false) {
       return;
     }
     setAdminPasswordMode('setup');
@@ -447,11 +448,11 @@ function CompetitionDetail() {
   };
 
   const handleShareClick = () => {
-    if (!isClubMeeting && canManage && competition?.adminPasswordSet === false) {
+    if (!isClubCompetition && canManage && competition?.adminPasswordSet === false) {
       openAdminPasswordSetup();
       return;
     }
-    copyUrl(userShareUrl, '참여 링크를 복사했어요.');
+    copyUrl(userShareUrl, '대진표 링크를 복사했어요.');
   };
 
   const validateAdminPasswordDraft = () => {
@@ -998,8 +999,7 @@ function CompetitionDetail() {
       setScoreErrorByGameId((prev) => ({ ...prev, [gameId]: '' }));
       const response = await apiRequest.patch(
         `/api/competitions/${publicId}/games/${gameId}/score`,
-        payload,
-        adminRequestOptions
+        payload
       );
       const data = getResponseData(response);
 
@@ -1878,7 +1878,7 @@ function CompetitionDetail() {
             >
               {requiresAdminPasswordBeforeShare
                 ? '관리자 비밀번호 설정 후 링크 복사'
-                : isClubMeeting
+                : isClubCompetition
                   ? '대진표 결과 링크 복사'
                   : '공유 링크 복사'}
             </button>
@@ -1887,19 +1887,19 @@ function CompetitionDetail() {
             )}
           </div>
 
-          {isClubMeeting && canManage && (
+          {isClubCompetition && canManage && (
             <p className="competition-admin-notice">
               클럽 운영 권한으로 대진표를 관리합니다.
             </p>
           )}
 
-          {!isClubMeeting && !canManage && competition.adminPasswordSet === false && (
+          {!isClubCompetition && !canManage && competition.adminPasswordSet === false && (
             <p className="competition-admin-notice">
               아직 관리자가 관리자 비밀번호를 설정하지 않았습니다.
             </p>
           )}
 
-          {!isClubMeeting && !canManage && competition.adminPasswordSet === true && (
+          {!isClubCompetition && !canManage && competition.adminPasswordSet === true && (
             <button
               type="button"
               className="competition-admin-mode-button secondary"

@@ -1,7 +1,7 @@
 package com.tennisfolio.Tennisfolio.club.dto;
 
-import com.tennisfolio.Tennisfolio.meeting.domain.Gender;
-import com.tennisfolio.Tennisfolio.meeting.domain.MeetingStatus;
+import com.tennisfolio.Tennisfolio.common.Gender;
+import com.tennisfolio.Tennisfolio.matching.entity.Competition.CompetitionStatus;
 import org.junit.jupiter.api.Test;
 
 import java.time.LocalDate;
@@ -20,11 +20,11 @@ class ClubDashboardResponseTest {
                 8,
                 new ClubDashboardMemberParticipation(31, 73, new ClubDashboardMemberPage(List.of(), 0, 10, 0, 0)),
                 new ClubDashboardMemberGuestRatio(58, 12, 83, 17),
-                List.of(new ClubDashboardMonthlyMeeting(
-                        "meeting-public-id",
+                List.of(new ClubDashboardMonthlyCompetition(
+                        "competition-public-id",
                         LocalDateTime.of(2026, 8, 10, 9, 0),
                         "Sunday doubles",
-                        MeetingStatus.OPEN,
+                        CompetitionStatus.READY,
                         14,
                         2
                 )),
@@ -34,7 +34,7 @@ class ClubDashboardResponseTest {
         assertThat(response.getPeriod().getFrom()).isEqualTo(LocalDate.of(2026, 7, 13));
         assertThat(response.getMemberParticipation().getRate()).isEqualTo(73);
         assertThat(response.getMemberGuestRatio().getGuestRate()).isEqualTo(17);
-        assertThat(response.isHasMeetingHistory()).isTrue();
-        assertThat(response.getMeetings().get(0).getGuestAttendanceCount()).isEqualTo(2);
+        assertThat(response.isHasCompetitionHistory()).isTrue();
+        assertThat(response.getCompetitions().get(0).getGuestRegistrationCount()).isEqualTo(2);
     }
 }

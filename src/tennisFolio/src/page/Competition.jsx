@@ -35,7 +35,7 @@ function Competition() {
             <span>코트별 운영</span>
             <span>링크 공유</span>
           </div>
-          <p><Link to="/clubs">클럽 모임으로 참석자와 대진표를 함께 운영하기</Link></p>
+          <p><Link to="/clubs">클럽에서 참가자를 선택해 대진표 운영하기</Link></p>
         </div>
       </MotionHeader>
 

@@ -83,44 +83,5 @@ export const updateClubMemberStatus = (publicId, memberId, memberStatus, statusD
 export const deleteClubMember = (publicId, memberId) =>
   apiRequestSilent.delete(`/api/clubs/${publicId}/members/${memberId}`);
 
-export const getClubMeetings = (publicId) =>
-  apiRequestSilent.get(`/api/clubs/${publicId}/meetings`);
-
-export const createClubMeeting = (publicId, meeting) =>
-  apiRequestSilent.post(`/api/clubs/${publicId}/meetings`, meeting);
-
-export const getClubMeeting = (publicId, meetingPublicId) =>
-  apiRequestSilent.get(`/api/clubs/${publicId}/meetings/${meetingPublicId}`);
-
-export const updateClubMeeting = (publicId, meetingPublicId, meeting) =>
-  apiRequestSilent.patch(
-    `/api/clubs/${publicId}/meetings/${meetingPublicId}`,
-    meeting,
-  );
-
-export const deleteClubMeeting = (publicId, meetingPublicId) =>
-  apiRequestSilent.delete(`/api/clubs/${publicId}/meetings/${meetingPublicId}`);
-
-export const addClubMeetingParticipants = (publicId, meetingPublicId, payload) =>
-  apiRequestSilent.post(
-    `/api/clubs/${publicId}/meetings/${meetingPublicId}/participants/bulk`,
-    payload,
-  );
-
-export const createClubMeetingCompetitionWithOptions = (
-  publicId,
-  meetingPublicId,
-  options = {},
-) =>
-  apiRequestSilent.post(
-    `/api/clubs/${publicId}/meetings/${meetingPublicId}/competition`,
-    {
-      sameGenderDoublesOnly: options.sameGenderDoublesOnly === true,
-      skillBalancedSchedule: options.skillBalancedSchedule === true,
-    },
-  );
-
-export const deleteClubMeetingCompetition = (publicId, meetingPublicId) =>
-  apiRequestSilent.delete(
-    `/api/clubs/${publicId}/meetings/${meetingPublicId}/competition`,
-  );
+export const getClubCompetitions = (publicId) =>
+  apiRequestSilent.get(`/api/clubs/${publicId}/competitions`);

@@ -11,9 +11,9 @@ public class ClubDashboardResponse {
 
     private final ClubDashboardPeriod period;
     private final long activeMemberCount;
-    private final long meetingCount;
+    private final long competitionCount;
     private final ClubDashboardMemberParticipation memberParticipation;
     private final ClubDashboardMemberGuestRatio memberGuestRatio;
-    private final List<ClubDashboardMonthlyMeeting> meetings;
-    private final boolean hasMeetingHistory;
+    private final List<ClubDashboardMonthlyCompetition> competitions;
+    private final boolean hasCompetitionHistory;
 }

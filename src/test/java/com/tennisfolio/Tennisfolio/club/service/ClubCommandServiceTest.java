@@ -7,11 +7,8 @@ import com.tennisfolio.Tennisfolio.club.entity.ClubAccountRole;
 import com.tennisfolio.Tennisfolio.club.repository.ClubAccountRepository;
 import com.tennisfolio.Tennisfolio.club.repository.ClubRepository;
 import com.tennisfolio.Tennisfolio.common.UserStatus;
-import com.tennisfolio.Tennisfolio.meeting.domain.AttendanceStatus;
-import com.tennisfolio.Tennisfolio.meeting.entity.Meeting;
-import com.tennisfolio.Tennisfolio.meeting.entity.MeetingAttendance;
-import com.tennisfolio.Tennisfolio.meeting.repository.MeetingAttendanceRepository;
-import com.tennisfolio.Tennisfolio.meeting.repository.MeetingRepository;
+import com.tennisfolio.Tennisfolio.matching.entity.Competition;
+import com.tennisfolio.Tennisfolio.matching.repository.CompetitionRepository;
 import com.tennisfolio.Tennisfolio.user.domain.Gender;
 import com.tennisfolio.Tennisfolio.user.domain.User;
 import com.tennisfolio.Tennisfolio.user.repository.UserRepository;
@@ -40,8 +37,7 @@ class ClubCommandServiceTest {
     @Mock UserRepository userRepository;
     @Mock ClubAccessService clubAccessService;
     @Mock ClubSkillTierService clubSkillTierService;
-    @Mock MeetingRepository meetingRepository;
-    @Mock MeetingAttendanceRepository meetingAttendanceRepository;
+    @Mock CompetitionRepository competitionRepository;
 
     ClubCommandService service;
 
@@ -53,8 +49,7 @@ class ClubCommandServiceTest {
                 userRepository,
                 clubAccessService,
                 clubSkillTierService,
-                meetingRepository,
-                meetingAttendanceRepository
+                competitionRepository
         );
     }
 
@@ -76,25 +71,17 @@ class ClubCommandServiceTest {
     }
 
     @Test
-    void deleteClub_softDeletesClubMeetingsAndTheirAttendances() {
+    void deleteClub_softDeletesConnectedCompetitions() {
         Club club = new Club("Morning Tennis", null, 10L);
         ReflectionTestUtils.setField(club, "id", 100L);
-        Meeting meeting = new Meeting(10L, "Saturday", LocalDateTime.now().plusDays(1), LocalDateTime.now().plusDays(1).plusHours(2), null, null, null, null, 2, 8);
-        meeting.connectClub(100L);
-        MeetingAttendance attendance = new MeetingAttendance(
-                meeting,
-                "Jamie",
-                com.tennisfolio.Tennisfolio.meeting.domain.Gender.FEMALE,
-                AttendanceStatus.ATTENDING
-        );
+        Competition competition = new Competition("Saturday", 4, 0, 1, 2, 1L, Competition.CompetitionMode.FIXED_SCHEDULE, 10L);
+        competition.connectClub(100L, LocalDateTime.now());
         when(clubAccessService.requireOwner("club-public-id", 10L)).thenReturn(club);
-        when(meetingRepository.findByClubIdAndDeletedAtIsNullOrderByStartAtDescIdDesc(100L)).thenReturn(List.of(meeting));
-        when(meetingAttendanceRepository.findByMeetingAndDeletedAtIsNullOrderByIdAsc(meeting)).thenReturn(List.of(attendance));
+        when(competitionRepository.findByClubIdAndDeletedAtIsNullOrderByStartAtDescIdDesc(100L)).thenReturn(List.of(competition));
 
         service.deleteClub("club-public-id", 10L);
 
         assertThat(club.getDeletedAt()).isNotNull();
-        assertThat(meeting.isDeleted()).isTrue();
-        assertThat(attendance.isDeleted()).isTrue();
+        assertThat(competition.isDeleted()).isTrue();
     }
 }
