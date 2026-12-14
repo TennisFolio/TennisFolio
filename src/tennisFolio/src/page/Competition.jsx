@@ -1,5 +1,6 @@
 import { motion } from 'framer-motion';
 import { useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import CompetitionCreateForm from '../components/competition/CompetitionCreateForm';
 import './Competition.css';
 import { trackEvent } from '../utils/analytics';
@@ -34,6 +35,7 @@ function Competition() {
             <span>코트별 운영</span>
             <span>링크 공유</span>
           </div>
+          <p><Link to="/clubs">클럽 모임으로 참석자와 대진표를 함께 운영하기</Link></p>
         </div>
       </MotionHeader>
 

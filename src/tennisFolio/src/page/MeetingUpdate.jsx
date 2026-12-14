@@ -13,6 +13,7 @@ import {
 import MeetingBasicInfoStep from '../components/meeting/shared/MeetingBasicInfoStep';
 import MeetingSettingsStep from '../components/meeting/shared/MeetingSettingsStep';
 import MeetingDangerZone from '../components/meeting/manage/MeetingDangerZone';
+import MeetingConfirmModal from '../components/meeting/shared/MeetingConfirmModal';
 import {
   buildDateTime,
   toMeetingForm,
@@ -44,6 +45,7 @@ function MeetingUpdate() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [deleteRequested, setDeleteRequested] = useState(false);
 
   const startAt = useMemo(
     () => buildDateTime(form.date, form.startTime),
@@ -189,12 +191,9 @@ function MeetingUpdate() {
     }
   };
 
-  const handleDeleteMeeting = async () => {
-    const confirmed = window.confirm('모임을 삭제할까요?');
-    if (!confirmed) {
-      return;
-    }
+  const requestDeleteMeeting = () => setDeleteRequested(true);
 
+  const performDeleteMeeting = async () => {
     try {
       setIsDeleting(true);
       if (clubPublicId) {
@@ -209,6 +208,7 @@ function MeetingUpdate() {
       setErrorMessage(error.response?.data?.message || '모임을 삭제하지 못했습니다.');
     } finally {
       setIsDeleting(false);
+      setDeleteRequested(false);
     }
   };
 
@@ -268,8 +268,17 @@ function MeetingUpdate() {
 
       <MeetingDangerZone
         disabled={isSubmitting || isDeleting}
-        onDeleteMeeting={handleDeleteMeeting}
+        onDeleteMeeting={requestDeleteMeeting}
       />
+      {deleteRequested && (
+        <MeetingConfirmModal
+          title="모임을 삭제하시겠습니까?"
+          description="모임 정보, 참석자 명단, 연결된 대진표와 입력한 경기·점수가 함께 삭제됩니다. 이 작업은 되돌릴 수 없습니다."
+          confirmLabel="모임 삭제"
+          onCancel={() => setDeleteRequested(false)}
+          onConfirm={performDeleteMeeting}
+        />
+      )}
     </main>
   );
 }

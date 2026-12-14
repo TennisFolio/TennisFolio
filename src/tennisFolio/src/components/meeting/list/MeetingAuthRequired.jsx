@@ -7,7 +7,7 @@ function MeetingAuthRequired({ onLogin }) {
             <h1>모임 관리</h1>
           </div>
           <p>
-            로그인하면 만든 모임을 확인하고 참석 링크와 경기표를 관리할 수
+            로그인하면 만든 모임을 확인하고 참석 링크와 대진표를 관리할 수
             있습니다.
           </p>
         </div>

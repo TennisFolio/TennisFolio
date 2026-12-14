@@ -10,6 +10,8 @@ import com.tennisfolio.Tennisfolio.meeting.dto.MeetingCreateResponse;
 import com.tennisfolio.Tennisfolio.meeting.dto.MeetingDetailResponse;
 import com.tennisfolio.Tennisfolio.meeting.dto.MeetingSummaryResponse;
 import com.tennisfolio.Tennisfolio.meeting.dto.MeetingUpdateRequest;
+import com.tennisfolio.Tennisfolio.meeting.dto.ClubMeetingParticipantBulkCreateRequest;
+import com.tennisfolio.Tennisfolio.meeting.dto.MeetingAttendanceResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -178,6 +180,23 @@ class ClubMeetingControllerTest {
 
         verify(clubMeetingCommandService).deleteClubMeetingCompetition("club-public-id", "meeting-public-id", 20L);
         assertThat(response.getStatusCode().value()).isEqualTo(204);
+    }
+
+    @Test
+    void addClubMembers_passesCurrentUserAndBulkRequestToCommandService() {
+        ClubMeetingParticipantBulkCreateRequest request =
+                new ClubMeetingParticipantBulkCreateRequest(List.of(1L, 2L), "ATTENDING");
+        when(clubMeetingCommandService.addClubMembers(
+                "club-public-id", "meeting-public-id", request, 20L
+        )).thenReturn(List.of());
+
+        ResponseEntity<ResponseDTO<List<MeetingAttendanceResponse>>> response =
+                clubMeetingController.addClubMembers(20L, "club-public-id", "meeting-public-id", request);
+
+        verify(clubMeetingCommandService).addClubMembers(
+                "club-public-id", "meeting-public-id", request, 20L
+        );
+        assertThat(response.getBody().getData()).isEmpty();
     }
 
     private static MeetingCreateRequest createRequest() {

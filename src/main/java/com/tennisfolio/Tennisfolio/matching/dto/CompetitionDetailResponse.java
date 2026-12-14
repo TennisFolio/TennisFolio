@@ -28,6 +28,7 @@ public class CompetitionDetailResponse {
     private Boolean ownerUserIdSet;
     private Boolean ownedByCurrentUser;
     private Boolean manageableByCurrentUser;
+    private Boolean clubMeeting;
     @JsonFormat(pattern = "yyyy-MM-dd'T'HH:mm:ss")
     private LocalDateTime createdAt;
     private CompetitionStatResponse stat;
@@ -38,7 +39,7 @@ public class CompetitionDetailResponse {
             CompetitionStat stat,
             List<GameEntry> gameEntries
     ) {
-        return from(competition, stat, gameEntries, null, false);
+        return from(competition, stat, gameEntries, null, false, false);
     }
 
     public static CompetitionDetailResponse from(
@@ -47,7 +48,7 @@ public class CompetitionDetailResponse {
             List<GameEntry> gameEntries,
             Long currentUserId
     ) {
-        return from(competition, stat, gameEntries, currentUserId, false);
+        return from(competition, stat, gameEntries, currentUserId, false, false);
     }
 
     public static CompetitionDetailResponse from(
@@ -55,7 +56,8 @@ public class CompetitionDetailResponse {
             CompetitionStat stat,
             List<GameEntry> gameEntries,
             Long currentUserId,
-            boolean manageableByCurrentUser
+            boolean manageableByCurrentUser,
+            boolean clubMeeting
     ) {
         Map<Long, List<GameEntry>> gameEntriesByGameId = new LinkedHashMap<>();
 
@@ -79,6 +81,7 @@ public class CompetitionDetailResponse {
                 competition.getOwnerUserId() != null,
                 currentUserId != null && currentUserId.equals(competition.getOwnerUserId()),
                 manageableByCurrentUser,
+                clubMeeting,
                 competition.getCreateDt(),
                 CompetitionStatResponse.from(stat),
                 gameEntriesByGameId.values().stream()

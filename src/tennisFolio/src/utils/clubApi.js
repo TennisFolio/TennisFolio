@@ -101,6 +101,12 @@ export const updateClubMeeting = (publicId, meetingPublicId, meeting) =>
 export const deleteClubMeeting = (publicId, meetingPublicId) =>
   apiRequestSilent.delete(`/api/clubs/${publicId}/meetings/${meetingPublicId}`);
 
+export const addClubMeetingParticipants = (publicId, meetingPublicId, payload) =>
+  apiRequestSilent.post(
+    `/api/clubs/${publicId}/meetings/${meetingPublicId}/participants/bulk`,
+    payload,
+  );
+
 export const createClubMeetingCompetitionWithOptions = (
   publicId,
   meetingPublicId,
