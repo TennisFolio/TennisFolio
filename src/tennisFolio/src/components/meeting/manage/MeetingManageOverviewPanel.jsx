@@ -37,7 +37,7 @@ function MeetingManageOverviewPanel({
           className="meeting-button full"
           onClick={onCopyShareLink}
         >
-          공유 링크 복사
+          참석 응답 링크 복사
         </button>
         <button
           type="button"
@@ -49,9 +49,10 @@ function MeetingManageOverviewPanel({
           모임 수정
         </button>
       </div>
+      <p className="meeting-muted">참석자에게 보내면 모임 정보와 참석 응답을 확인할 수 있습니다.</p>
       {editDisabled && (
         <p className="meeting-muted" id="meeting-edit-lock-message">
-          대진표가 생성된 모임은 수정할 수 없습니다. 수정하려면 대진표를 먼저 삭제해 주세요.
+          대진표가 생성된 모임은 수정할 수 없습니다. 시간을 바꾸려면 먼저 대진표를 삭제해야 하며, 입력한 경기와 점수는 함께 삭제됩니다.
         </p>
       )}
     </section>

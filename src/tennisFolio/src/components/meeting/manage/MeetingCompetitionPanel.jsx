@@ -27,13 +27,16 @@ function MeetingCompetitionPanel({
       {meeting.competitionCreated ? (
         <>
           {meeting.competitionPublicId && (
-            <button
-              type="button"
-              className="meeting-button primary full"
-              onClick={onOpenCompetition}
-            >
-              대진표 보기
-            </button>
+            <>
+              <button
+                type="button"
+                className="meeting-button primary full"
+                onClick={onOpenCompetition}
+              >
+                대진표 보기
+              </button>
+              <p className="meeting-muted">참가자에게 보내면 생성된 대진표와 경기 결과를 볼 수 있습니다.</p>
+            </>
           )}
           <button
             type="button"

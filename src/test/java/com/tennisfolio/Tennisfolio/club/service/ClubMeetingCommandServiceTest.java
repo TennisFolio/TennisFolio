@@ -9,6 +9,9 @@ import com.tennisfolio.Tennisfolio.meeting.dto.MeetingDetailResponse;
 import com.tennisfolio.Tennisfolio.meeting.dto.MeetingUpdateRequest;
 import com.tennisfolio.Tennisfolio.meeting.service.MeetingCommandService;
 import com.tennisfolio.Tennisfolio.meeting.service.MeetingCompetitionCreateService;
+import com.tennisfolio.Tennisfolio.meeting.service.MeetingAttendanceCommandService;
+import com.tennisfolio.Tennisfolio.meeting.dto.ClubMeetingParticipantBulkCreateRequest;
+import com.tennisfolio.Tennisfolio.meeting.dto.MeetingAttendanceResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -34,6 +37,9 @@ class ClubMeetingCommandServiceTest {
 
     @Mock
     MeetingCompetitionCreateService meetingCompetitionCreateService;
+
+    @Mock
+    MeetingAttendanceCommandService meetingAttendanceCommandService;
 
     @InjectMocks
     ClubMeetingCommandService service;
@@ -120,6 +126,26 @@ class ClubMeetingCommandServiceTest {
 
         verify(clubAccessService).requireOperator("club-public-id", 20L);
         verify(meetingCompetitionCreateService).deleteClubMeetingCompetition("meeting-public-id", 100L);
+    }
+
+    @Test
+    void addClubMembers_checksAdminAndDelegatesAtomicBulkRequest() {
+        Club club = club(100L);
+        ClubMeetingParticipantBulkCreateRequest request =
+                new ClubMeetingParticipantBulkCreateRequest(List.of(1L, 2L), "ATTENDING");
+        when(clubAccessService.requireOperator("club-public-id", 20L)).thenReturn(club);
+        when(meetingAttendanceCommandService.addClubMembersAtomically(
+                "meeting-public-id", 100L, request, 20L
+        )).thenReturn(List.of());
+
+        List<MeetingAttendanceResponse> response = service.addClubMembers(
+                "club-public-id", "meeting-public-id", request, 20L
+        );
+
+        assertThat(response).isEmpty();
+        verify(meetingAttendanceCommandService).addClubMembersAtomically(
+                "meeting-public-id", 100L, request, 20L
+        );
     }
 
     private static Club club(Long id) {

@@ -32,7 +32,7 @@ function MeetingPublicOverviewPanel({
       <AttendanceStatusSummary attendances={attendances} />
       <div className={`meeting-manage-actions${canManage ? '' : ' single'}`}>
         <button type="button" className="meeting-button full" onClick={onCopyShareLink}>
-          공유 링크 복사
+          참석 응답 링크 복사
         </button>
         {canManage && (
           <button type="button" className="meeting-button full" onClick={onManageMeeting}>
@@ -46,7 +46,7 @@ function MeetingPublicOverviewPanel({
           className="meeting-button primary full"
           onClick={onOpenCompetition}
         >
-          경기표 보기
+          대진표 보기
         </button>
       )}
     </section>

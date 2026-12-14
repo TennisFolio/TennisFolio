@@ -10,6 +10,8 @@ import com.tennisfolio.Tennisfolio.meeting.dto.MeetingCreateResponse;
 import com.tennisfolio.Tennisfolio.meeting.dto.MeetingDetailResponse;
 import com.tennisfolio.Tennisfolio.meeting.dto.MeetingSummaryResponse;
 import com.tennisfolio.Tennisfolio.meeting.dto.MeetingUpdateRequest;
+import com.tennisfolio.Tennisfolio.meeting.dto.ClubMeetingParticipantBulkCreateRequest;
+import com.tennisfolio.Tennisfolio.meeting.dto.MeetingAttendanceResponse;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -106,6 +108,22 @@ public class ClubMeetingController {
                 userId
         );
         return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/{meetingPublicId}/participants/bulk")
+    public ResponseEntity<ResponseDTO<List<MeetingAttendanceResponse>>> addClubMembers(
+            @AuthenticationPrincipal Long userId,
+            @PathVariable String clubPublicId,
+            @PathVariable String meetingPublicId,
+            @RequestBody ClubMeetingParticipantBulkCreateRequest request
+    ) {
+        List<MeetingAttendanceResponse> response = clubMeetingCommandService.addClubMembers(
+                clubPublicId,
+                meetingPublicId,
+                request,
+                userId
+        );
+        return ResponseEntity.ok(ResponseDTO.success(response));
     }
 
     @PostMapping("/{meetingPublicId}/competition")

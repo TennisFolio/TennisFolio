@@ -6,7 +6,7 @@ import {
   createMeeting,
   isAuthenticationRequiredError,
 } from '../utils/meetingApi';
-import { createClubMeeting, getClub } from '../utils/clubApi';
+import { createClubMeeting, getClub, getClubMeeting, getClubMeetings } from '../utils/clubApi';
 import MeetingBasicInfoStep from '../components/meeting/shared/MeetingBasicInfoStep';
 import MeetingSettingsStep from '../components/meeting/shared/MeetingSettingsStep';
 import {
@@ -15,8 +15,10 @@ import {
 } from '../components/meeting/shared/meetingFormUtils';
 import './Meeting.css';
 
-const initialForm = {
-  title: '',
+const createInitialForm = (isClubMeeting = false) => {
+  const today = new Date();
+  return {
+  title: isClubMeeting ? `${today.getMonth() + 1}월 ${today.getDate()}일 테니스 모임` : '',
   date: new Date().toISOString().slice(0, 10),
   startTime: '14:00',
   endTime: '18:00',
@@ -25,20 +27,22 @@ const initialForm = {
   maxParticipants: '',
   maxMaleParticipants: '',
   maxFemaleParticipants: '',
-  courtCount: '2',
+  courtCount: '1',
   totalGames: '8',
+  };
 };
 
 function MeetingCreate() {
   const { clubPublicId } = useParams();
   const navigate = useNavigate();
   const [step, setStep] = useState(1);
-  const [form, setForm] = useState(initialForm);
+  const [form, setForm] = useState(() => createInitialForm(Boolean(clubPublicId)));
   const [club, setClub] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [authRequired, setAuthRequired] = useState(false);
   const [isCheckingAuth, setIsCheckingAuth] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [recentMeeting, setRecentMeeting] = useState(null);
 
   const startAt = useMemo(
     () => buildDateTime(form.date, form.startTime),
@@ -111,6 +115,48 @@ function MeetingCreate() {
       cancelled = true;
     };
   }, [clubPublicId]);
+
+  useEffect(() => {
+    if (!clubPublicId) {
+      setRecentMeeting(null);
+      return undefined;
+    }
+
+    let cancelled = false;
+    getClubMeetings(clubPublicId)
+      .then(async (response) => {
+        const latestMeeting = response.data.data?.[0];
+        if (cancelled || !latestMeeting) {
+          if (!cancelled) setRecentMeeting(null);
+          return;
+        }
+        const detailResponse = await getClubMeeting(clubPublicId, latestMeeting.publicId);
+        if (!cancelled) {
+          setRecentMeeting(detailResponse.data.data || null);
+        }
+      })
+      .catch(() => {
+        if (!cancelled) setRecentMeeting(null);
+      });
+    return () => { cancelled = true; };
+  }, [clubPublicId]);
+
+  const applyRecentMeetingSettings = () => {
+    if (!recentMeeting) return;
+    setForm((current) => ({
+      ...current,
+      courtCount: String(recentMeeting.courtCount || current.courtCount),
+      totalGames: String(recentMeeting.totalGames || current.totalGames),
+      maxParticipants: recentMeeting.maxParticipants != null ? String(recentMeeting.maxParticipants) : '',
+      maxMaleParticipants: recentMeeting.maxMaleParticipants != null ? String(recentMeeting.maxMaleParticipants) : '',
+      maxFemaleParticipants: recentMeeting.maxFemaleParticipants != null ? String(recentMeeting.maxFemaleParticipants) : '',
+      quotaMode: recentMeeting.maxParticipants != null
+        ? 'TOTAL'
+        : recentMeeting.maxMaleParticipants != null || recentMeeting.maxFemaleParticipants != null
+          ? 'GENDER'
+          : 'NONE',
+    }));
+  };
 
   const validateStepOne = () => {
     if (!form.title.trim()) {
@@ -204,12 +250,17 @@ function MeetingCreate() {
         <p>
           {clubPublicId && club
             ? `이 모임은 ${club.name}에 연결됩니다.`
-            : '참석 확인에 필요한 정보와 경기표 생성 조건을 나눠 입력합니다.'}
+            : '참석 확인에 필요한 정보와 대진표 생성 조건을 나눠 입력합니다.'}
         </p>
         <div className="meeting-stepper" aria-hidden="true">
           <span className="meeting-step active" />
           <span className={`meeting-step ${step === 2 ? 'active' : ''}`} />
         </div>
+        {clubPublicId && recentMeeting && (
+          <button type="button" className="meeting-button" onClick={applyRecentMeetingSettings}>
+            지난 모임 설정 불러오기
+          </button>
+        )}
       </header>
 
       {errorMessage && !authRequired && (

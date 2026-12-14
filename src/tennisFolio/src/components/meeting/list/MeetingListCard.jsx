@@ -12,7 +12,7 @@ function MeetingListCard({ meeting, onOpen }) {
         <div>
           <h2>{meeting.title}</h2>
           <span className="meeting-card-status">
-            {meeting.competitionCreated ? '경기표 생성됨' : meeting.status}
+            {meeting.competitionCreated ? '대진표 생성됨' : meeting.status}
           </span>
         </div>
       </div>

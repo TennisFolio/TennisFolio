@@ -104,9 +104,9 @@ function MeetingPublic() {
     const shareUrl = `${window.location.origin}/meetings/${publicId}`;
     try {
       await navigator.clipboard.writeText(shareUrl);
-      showNotice('success', '공유 링크를 복사했습니다.');
+      showNotice('success', '참석 응답 링크를 복사했습니다.');
     } catch {
-      showNotice('error', `공유 링크를 복사하지 못했습니다. ${shareUrl}`);
+      showNotice('error', `참석 응답 링크를 복사하지 못했습니다. ${shareUrl}`);
     }
   };
 
@@ -196,7 +196,7 @@ function MeetingPublic() {
       {competitionDeleteRequested && (
         <MeetingConfirmModal
           title="생성된 대진표를 삭제하시겠습니까?"
-          description="삭제하면 참석자 명단은 유지되고 대진표 연결만 해제됩니다."
+          description="생성된 경기와 입력한 점수는 삭제됩니다. 모임 정보와 참석자 명단은 유지되며, 삭제 후 새 대진표를 만들 수 있습니다."
           confirmLabel="대진표 삭제"
           onCancel={() => setCompetitionDeleteRequested(false)}
           onConfirm={handleDeleteCompetition}

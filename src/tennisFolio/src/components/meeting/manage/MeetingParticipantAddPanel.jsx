@@ -20,7 +20,7 @@ function MeetingParticipantAddPanel({
   disabled,
 }) {
   const [participantType, setParticipantType] = useState('CLUB_MEMBER');
-  const [selectedMember, setSelectedMember] = useState(null);
+  const [selectedMemberIds, setSelectedMemberIds] = useState([]);
   const [guest, setGuest] = useState(emptyGuest);
   const isGuest = !isClubMeeting || participantType === 'GUEST';
 
@@ -35,9 +35,9 @@ function MeetingParticipantAddPanel({
             clubSkillTierId: guest.clubSkillTierId ? Number(guest.clubSkillTierId) : null,
           }),
         }
-      : selectedMember
+      : selectedMemberIds.length > 0
         ? {
-            clubMemberId: selectedMember.id,
+            clubMemberIds: selectedMemberIds,
             attendanceStatus: guest.attendanceStatus,
           }
         : null;
@@ -53,7 +53,7 @@ function MeetingParticipantAddPanel({
     if (isGuest) {
       setGuest(emptyGuest);
     } else {
-      setSelectedMember(null);
+      setSelectedMemberIds([]);
     }
   };
 
@@ -190,11 +190,15 @@ function MeetingParticipantAddPanel({
                   <button
                     type="button"
                     className={`meeting-participant-member ${
-                      selectedMember?.id === member.id ? 'selected' : ''
+                      selectedMemberIds.includes(member.id) ? 'selected' : ''
                     }`}
                     key={member.id}
-                    onClick={() => setSelectedMember(member)}
-                    disabled={disabled || isSubmitting}
+                    onClick={() => setSelectedMemberIds((current) => (
+                      current.includes(member.id)
+                        ? current.filter((id) => id !== member.id)
+                        : [...current, member.id]
+                    ))}
+                    disabled={disabled || isSubmitting || member.alreadyAdded}
                   >
                     <span>
                       <strong>{member.name}</strong>
@@ -221,13 +225,18 @@ function MeetingParticipantAddPanel({
             buttonClassName="meeting-participant-status-option"
           />
         </div>
+        {!isGuest && (
+          <p className="meeting-participant-selection-guide">
+            선택한 클럽원: {selectedMemberIds.length}명
+          </p>
+        )}
         <button
           className="meeting-participant-submit"
           type="submit"
           disabled={
             disabled ||
             isSubmitting ||
-            (isGuest ? !guest.participantName.trim() : !selectedMember)
+            (isGuest ? !guest.participantName.trim() : selectedMemberIds.length === 0)
           }
         >
           {isSubmitting ? '추가 중...' : isGuest ? '게스트 추가' : '클럽원 추가'}

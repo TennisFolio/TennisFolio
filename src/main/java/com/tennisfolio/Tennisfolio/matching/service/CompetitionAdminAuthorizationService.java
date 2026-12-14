@@ -98,7 +98,8 @@ public class CompetitionAdminAuthorizationService {
     }
 
     public void validateAdminToken(String publicId, String adminToken) {
-        if (isCurrentUserOwner(publicId)) {
+        Competition competition = findCompetition(publicId);
+        if (canManageByIdentity(competition, getCurrentUserId())) {
             return;
         }
 
@@ -106,17 +107,6 @@ public class CompetitionAdminAuthorizationService {
         if (!publicId.equals(tokenPublicId)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "관리자 권한이 올바르지 않습니다. 다시 로그인해 주세요.");
         }
-    }
-
-    private boolean isCurrentUserOwner(String publicId) {
-        Long currentUserId = getCurrentUserId();
-        if (currentUserId == null) {
-            return false;
-        }
-
-        return competitionRepository.findByPublicIdAndDeletedAtIsNull(publicId)
-                .map(competition -> currentUserId.equals(competition.getOwnerUserId()))
-                .orElse(false);
     }
 
     private Long getCurrentUserId() {

@@ -346,8 +346,9 @@ function CompetitionDetail() {
   const canManage =
     Boolean(adminToken) || competition?.manageableByCurrentUser === true;
   const isClubSession = competition?.mode === 'CLUB_SESSION';
+  const isClubMeeting = competition?.clubMeeting === true;
   const requiresAdminPasswordBeforeShare =
-    canManage && competition?.adminPasswordSet === false;
+    !isClubMeeting && canManage && competition?.adminPasswordSet === false;
   const isManageAccessMissing = false;
   const showFullHeader = true;
   const adminRequestOptions = {
@@ -446,7 +447,7 @@ function CompetitionDetail() {
   };
 
   const handleShareClick = () => {
-    if (canManage && competition?.adminPasswordSet === false) {
+    if (!isClubMeeting && canManage && competition?.adminPasswordSet === false) {
       openAdminPasswordSetup();
       return;
     }
@@ -1877,20 +1878,28 @@ function CompetitionDetail() {
             >
               {requiresAdminPasswordBeforeShare
                 ? '관리자 비밀번호 설정 후 링크 복사'
-                : '공유 링크 복사'}
+                : isClubMeeting
+                  ? '대진표 결과 링크 복사'
+                  : '공유 링크 복사'}
             </button>
             {shareFeedback && (
               <p className="competition-share-feedback">{shareFeedback}</p>
             )}
           </div>
 
-          {!canManage && competition.adminPasswordSet === false && (
+          {isClubMeeting && canManage && (
+            <p className="competition-admin-notice">
+              클럽 운영 권한으로 대진표를 관리합니다.
+            </p>
+          )}
+
+          {!isClubMeeting && !canManage && competition.adminPasswordSet === false && (
             <p className="competition-admin-notice">
               아직 관리자가 관리자 비밀번호를 설정하지 않았습니다.
             </p>
           )}
 
-          {!canManage && competition.adminPasswordSet === true && (
+          {!isClubMeeting && !canManage && competition.adminPasswordSet === true && (
             <button
               type="button"
               className="competition-admin-mode-button secondary"

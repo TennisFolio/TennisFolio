@@ -11,6 +11,7 @@ import {
 import {
   createClubMeetingCompetitionWithOptions,
   deleteClubMeetingCompetition,
+  addClubMeetingParticipants,
   getClub,
   getClubMembers,
   getClubMeeting,
@@ -67,7 +68,10 @@ function MeetingManage({ initialMeeting = null, initialNotice = null }) {
     [attendances],
   );
   const selectableClubMembers = useMemo(
-    () => clubMembers.filter((member) => !registeredClubMemberIds.has(member.id)),
+    () => clubMembers.map((member) => ({
+      ...member,
+      alreadyAdded: registeredClubMemberIds.has(member.id),
+    })),
     [clubMembers, registeredClubMemberIds],
   );
   const attendingGenderCounts = useMemo(
@@ -273,6 +277,27 @@ function MeetingManage({ initialMeeting = null, initialNotice = null }) {
     }
   };
 
+  const handleAddClubMembers = async ({ clubMemberIds, attendanceStatus }) => {
+    try {
+      setIsParticipantSubmitting(true);
+      await addClubMeetingParticipants(clubPublicId, publicId, {
+        clubMemberIds,
+        attendanceStatus,
+      });
+      await loadMeeting();
+      showNotice('success', `${clubMemberIds.length}명의 클럽원을 참가자로 추가했습니다.`);
+      return true;
+    } catch (error) {
+      showNotice(
+        'error',
+        error.response?.data?.message || '클럽원을 참가자로 추가하지 못했습니다.',
+      );
+      return false;
+    } finally {
+      setIsParticipantSubmitting(false);
+    }
+  };
+
   const handleCreateCompetition = async () => {
     if (sameGenderDoublesOnlyUnavailable) {
       showNotice('error', sameGenderDoublesOnlyUnavailableReason);
@@ -309,7 +334,7 @@ function MeetingManage({ initialMeeting = null, initialNotice = null }) {
       await deleteMeetingCompetition(publicId);
     }
     await loadMeeting();
-    showNotice('success', '연결된 대진표를 삭제했습니다.');
+      showNotice('success', '대진표와 입력된 경기 결과를 삭제했습니다.');
     setCompetitionDeleteRequested(false);
   };
 
@@ -317,9 +342,9 @@ function MeetingManage({ initialMeeting = null, initialNotice = null }) {
     const shareUrl = `${window.location.origin}/meetings/${publicId}`;
     try {
       await navigator.clipboard.writeText(shareUrl);
-      showNotice('success', '공유 링크를 복사했습니다.');
+      showNotice('success', '참석 응답 링크를 복사했습니다.');
     } catch {
-      showNotice('error', `공유 링크를 복사하지 못했습니다. ${shareUrl}`);
+      showNotice('error', `참석 응답 링크를 복사하지 못했습니다. ${shareUrl}`);
     }
   };
 
@@ -459,7 +484,9 @@ function MeetingManage({ initialMeeting = null, initialNotice = null }) {
             query={memberQuery}
             onQueryChange={setMemberQuery}
             onSubmit={async (participant) => {
-              const added = await handleAddParticipant(participant);
+              const added = participant.clubMemberIds
+                ? await handleAddClubMembers(participant)
+                : await handleAddParticipant(participant);
               if (added) {
                 setParticipantAddOpen(false);
               }
@@ -502,7 +529,7 @@ function MeetingManage({ initialMeeting = null, initialNotice = null }) {
       {competitionDeleteRequested && (
         <MeetingConfirmModal
           title="생성된 대진표를 삭제하시겠습니까?"
-          description="삭제하면 참석자 명단은 유지되고 대진표 연결만 해제됩니다."
+          description="생성된 경기와 입력한 점수는 삭제됩니다. 모임 정보와 참석자 명단은 유지되며, 삭제 후 새 대진표를 만들 수 있습니다."
           confirmLabel="대진표 삭제"
           onCancel={() => setCompetitionDeleteRequested(false)}
           onConfirm={handleDeleteCompetition}

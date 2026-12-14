@@ -18,6 +18,7 @@ import com.tennisfolio.Tennisfolio.meeting.domain.ParticipantResolution;
 import com.tennisfolio.Tennisfolio.meeting.dto.MeetingAttendanceResponse;
 import com.tennisfolio.Tennisfolio.meeting.dto.ManagedMeetingParticipantCreateRequest;
 import com.tennisfolio.Tennisfolio.meeting.dto.ManagedMeetingParticipantUpdateRequest;
+import com.tennisfolio.Tennisfolio.meeting.dto.ClubMeetingParticipantBulkCreateRequest;
 import com.tennisfolio.Tennisfolio.meeting.entity.Meeting;
 import com.tennisfolio.Tennisfolio.meeting.entity.MeetingAttendance;
 import com.tennisfolio.Tennisfolio.meeting.repository.MeetingAttendanceRepository;
@@ -32,6 +33,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 
 @Service
 public class MeetingAttendanceCommandService {
@@ -89,6 +91,53 @@ public class MeetingAttendanceCommandService {
         applyParticipantSkillTier(attendance, participant, guestSkillTier);
         MeetingAttendance savedAttendance = attendanceRepository.save(attendance);
         return MeetingAttendanceResponse.from(savedAttendance, skillTierNames(participant, guestSkillTier));
+    }
+
+    @Transactional
+    public List<MeetingAttendanceResponse> addClubMembersAtomically(
+            String publicId,
+            Long clubId,
+            ClubMeetingParticipantBulkCreateRequest request,
+            Long currentUserId
+    ) {
+        Meeting meeting = findClubMeetingForAttendanceUpdate(publicId, clubId);
+        ensureAttendanceEditable(meeting);
+        requireAuthenticated(currentUserId);
+        if (!clubAccessService.isOperator(clubId, currentUserId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "클럽 관리자만 참가자를 추가할 수 있습니다.");
+        }
+
+        List<Long> memberIds = request == null || request.getClubMemberIds() == null
+                ? List.of()
+                : request.getClubMemberIds();
+        if (memberIds.isEmpty() || memberIds.stream().anyMatch(id -> id == null)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "추가할 클럽원을 선택해 주세요.");
+        }
+        Set<Long> distinctMemberIds = Set.copyOf(memberIds);
+        if (distinctMemberIds.size() != memberIds.size()) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "같은 클럽원을 중복 선택할 수 없습니다.");
+        }
+
+        Club club = findActiveClub(clubId);
+        List<ClubMember> members = clubMemberRepository
+                .findByClubAndMemberStatusOrderByIdAsc(club, ClubMemberStatus.ACTIVE)
+                .stream()
+                .filter(member -> distinctMemberIds.contains(member.getId()))
+                .toList();
+        if (members.size() != distinctMemberIds.size()) {
+            throw new NotFoundException(ExceptionCode.NOT_FOUND);
+        }
+
+        rejectExistingClubMembers(meeting, distinctMemberIds);
+        AttendanceStatus status = parseAttendanceStatus(request.getAttendanceStatus());
+        ensureBatchCapacityAvailable(meeting, members, status);
+
+        List<MeetingAttendance> attendances = members.stream()
+                .map(member -> createClubMemberAttendance(meeting, member, status))
+                .toList();
+        return attendanceRepository.saveAll(attendances).stream()
+                .map(MeetingAttendanceResponse::from)
+                .toList();
     }
 
     @Transactional
@@ -154,6 +203,73 @@ public class MeetingAttendanceCommandService {
     private Meeting findActiveMeetingForAttendanceUpdate(String publicId) {
         return meetingRepository.findByPublicIdAndDeletedAtIsNullForUpdate(publicId)
                 .orElseThrow(() -> new NotFoundException(ExceptionCode.NOT_FOUND));
+    }
+
+    private Meeting findClubMeetingForAttendanceUpdate(String publicId, Long clubId) {
+        return meetingRepository.findByPublicIdAndClubIdAndDeletedAtIsNullForUpdate(publicId, clubId)
+                .orElseThrow(() -> new NotFoundException(ExceptionCode.NOT_FOUND));
+    }
+
+    private void rejectExistingClubMembers(Meeting meeting, Set<Long> memberIds) {
+        boolean alreadyAdded = attendanceRepository.findByMeetingAndDeletedAtIsNullOrderByIdAsc(meeting).stream()
+                .anyMatch(attendance -> attendance.getClubMemberId() != null
+                        && memberIds.contains(attendance.getClubMemberId()));
+        if (alreadyAdded) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "이미 추가된 클럽원이 포함되어 있습니다.");
+        }
+    }
+
+    private void ensureBatchCapacityAvailable(
+            Meeting meeting,
+            List<ClubMember> members,
+            AttendanceStatus status
+    ) {
+        if (status != AttendanceStatus.ATTENDING) {
+            return;
+        }
+        if (meeting.getMaxParticipants() != null) {
+            long currentCount = attendanceRepository.countByMeetingAndAttendanceStatusAndDeletedAtIsNull(
+                    meeting,
+                    AttendanceStatus.ATTENDING
+            );
+            if (currentCount + members.size() > meeting.getMaxParticipants()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "참석 가능 인원을 초과합니다.");
+            }
+            return;
+        }
+
+        long maleToAdd = members.stream().filter(member -> member.getGender() == Gender.MALE).count();
+        long femaleToAdd = members.size() - maleToAdd;
+        ensureBatchGenderCapacity(meeting, Gender.MALE, maleToAdd);
+        ensureBatchGenderCapacity(meeting, Gender.FEMALE, femaleToAdd);
+    }
+
+    private void ensureBatchGenderCapacity(Meeting meeting, Gender gender, long addingCount) {
+        Integer capacity = genderCapacityOf(meeting, gender);
+        if (capacity == null || addingCount == 0) {
+            return;
+        }
+        long currentCount = attendanceRepository.countByMeetingAndGenderAndAttendanceStatusAndDeletedAtIsNull(
+                meeting,
+                gender,
+                AttendanceStatus.ATTENDING
+        );
+        if (currentCount + addingCount > capacity) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "참석 가능 인원을 초과합니다.");
+        }
+    }
+
+    private MeetingAttendance createClubMemberAttendance(
+            Meeting meeting,
+            ClubMember member,
+            AttendanceStatus status
+    ) {
+        MeetingAttendance attendance = new MeetingAttendance(meeting, member.getName(), member.getGender(), status);
+        attendance.assignParticipant(MeetingParticipantType.CLUB_MEMBER, member.getId());
+        if (member.getSkillTier() != null) {
+            attendance.assignClubSkillTier(member.getSkillTier().getId());
+        }
+        return attendance;
     }
 
     private MeetingAttendance findAttendance(Long attendanceId, Meeting meeting) {
