@@ -57,6 +57,17 @@ public class Competition extends BaseTimeEntity {
     @Column(name = "OWNER_USER_ID")
     private Long ownerUserId;
 
+    @Column(name = "CLUB_ID")
+    private Long clubId;
+
+    @Column(name = "START_AT")
+    private LocalDateTime startAt;
+
+    public void connectClub(Long clubId, LocalDateTime startAt) {
+        this.clubId = clubId;
+        this.startAt = startAt;
+    }
+
     @Column(name = "DEL_DT")
     private LocalDateTime deletedAt;
 

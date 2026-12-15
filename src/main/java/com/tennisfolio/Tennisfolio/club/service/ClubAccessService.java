@@ -44,6 +44,7 @@ public class ClubAccessService {
     public boolean isOperator(Long clubId, Long currentUserId) {
         return clubId != null
                 && currentUserId != null
+                && clubRepository.findByIdAndDeletedAtIsNull(clubId).isPresent()
                 && clubAccountRepository.findByClubIdAndAccountId(clubId, currentUserId).isPresent();
     }
 

@@ -8,7 +8,7 @@ import lombok.Getter;
 @AllArgsConstructor
 public class CompetitionCreateResponse {
     private String publicId;
-    private String competitionAdminToken;
+    private String editToken;
 
     public static CompetitionCreateResponse from(Competition competition, String competitionAdminToken) {
         return new CompetitionCreateResponse(

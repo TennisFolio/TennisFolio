@@ -169,8 +169,7 @@ body {
   background: var(--competition-surface);
 }
 
-.header-my-competitions-button,
-.header-my-meetings-button {
+.header-my-competitions-button {
   background: #ffffff;
   color: #101828;
 }

@@ -277,7 +277,7 @@ public class CompetitionGameCommandService {
     ) {
         Competition competition = competitionRepository.findByPublicIdAndDeletedAtIsNull(publicId)
                 .orElseThrow(() -> new NotFoundException(ExceptionCode.NOT_FOUND));
-        competitionAdminAuthorizationService.validateManagementAccess(competition, currentUserId, adminToken);
+        // Scores are public collaborative input; management operations keep their authorization checks.
         Game game = gameRepository.findByIdAndCompetitionId(gameId, competition.getId())
                 .orElseThrow(() -> new NotFoundException(ExceptionCode.NOT_FOUND));
 

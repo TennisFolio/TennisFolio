@@ -53,7 +53,9 @@ class CompetitionCommandServiceClaimTest {
                 gameService,
                 competitionStatService,
                 competitionAdminTokenService,
-                competitionRepository
+                competitionRepository,
+                null,
+                null
         );
     }
 

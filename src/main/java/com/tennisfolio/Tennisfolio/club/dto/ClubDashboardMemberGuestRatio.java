@@ -7,8 +7,8 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class ClubDashboardMemberGuestRatio {
 
-    private final long memberAttendanceCount;
-    private final long guestAttendanceCount;
+    private final long memberRegistrationCount;
+    private final long guestRegistrationCount;
     private final int memberRate;
     private final int guestRate;
 }

@@ -78,7 +78,7 @@ function CompetitionCreateForm() {
       createdRef.current = true;
       saveCompetitionAdminToken(
         createdCompetition.publicId,
-        createdCompetition.competitionAdminToken
+        createdCompetition.editToken
       );
       navigate(`/competitions/${createdCompetition.publicId}`);
     }

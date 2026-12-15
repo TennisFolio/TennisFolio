@@ -1,6 +1,6 @@
 package com.tennisfolio.Tennisfolio.club.entity;
 
-import com.tennisfolio.Tennisfolio.meeting.domain.Gender;
+import com.tennisfolio.Tennisfolio.common.Gender;
 import java.time.LocalDate;
 import org.junit.jupiter.api.Test;
 

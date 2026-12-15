@@ -60,8 +60,15 @@ class ClubAccessServiceTest {
 
     @Test
     void isOperator_returnsFalseWithoutAccount() {
+        when(clubRepository.findByIdAndDeletedAtIsNull(100L)).thenReturn(Optional.of(club()));
         when(clubAccountRepository.findByClubIdAndAccountId(100L, 10L)).thenReturn(Optional.empty());
 
+        assertThat(service.isOperator(100L, 10L)).isFalse();
+    }
+
+    @Test
+    void isOperator_rejectsDeletedClubEvenIfAccountRemains() {
+        when(clubRepository.findByIdAndDeletedAtIsNull(100L)).thenReturn(Optional.empty());
         assertThat(service.isOperator(100L, 10L)).isFalse();
     }
 

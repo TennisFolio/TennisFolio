@@ -91,6 +91,16 @@ public class CompetitionController {
         return new ResponseEntity<>(ResponseDTO.success(response), HttpStatus.OK);
     }
 
+    @DeleteMapping("/competitions/{publicId}")
+    public ResponseEntity<Void> deleteCompetition(
+            Authentication authentication,
+            @PathVariable String publicId,
+            @RequestHeader(value = "X-Competition-Admin-Token", required = false) String adminToken
+    ) {
+        competitionCommandService.deleteCompetition(publicId, resolveAuthenticatedUserId(authentication), adminToken);
+        return ResponseEntity.noContent().build();
+    }
+
     @GetMapping("/competitions/{publicId}/result")
     public ResponseEntity<ResponseDTO<CompetitionResultResponse>> getCompetitionResult(
             @PathVariable String publicId

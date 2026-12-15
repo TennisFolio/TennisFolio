@@ -1,188 +1,92 @@
 package com.tennisfolio.Tennisfolio.club.repository;
 
-import com.tennisfolio.Tennisfolio.club.entity.Club;
-import com.tennisfolio.Tennisfolio.club.entity.ClubMember;
-import com.tennisfolio.Tennisfolio.club.entity.ClubSkillTier;
-import com.tennisfolio.Tennisfolio.club.dto.ClubDashboardData;
-import com.tennisfolio.Tennisfolio.club.dto.ClubDashboardGenderCount;
-import com.tennisfolio.Tennisfolio.club.dto.ClubDashboardMemberActivity;
-import com.tennisfolio.Tennisfolio.club.dto.ClubDashboardMemberFilter;
-import com.tennisfolio.Tennisfolio.club.dto.ClubDashboardMonthlyData;
-import com.tennisfolio.Tennisfolio.club.dto.ClubDashboardMonthlyMeeting;
-import com.tennisfolio.Tennisfolio.club.dto.ClubDashboardRecentMeeting;
-import com.tennisfolio.Tennisfolio.club.dto.ClubDashboardSkillTierCount;
+import com.tennisfolio.Tennisfolio.club.entity.*;
+import com.tennisfolio.Tennisfolio.club.dto.*;
+import com.tennisfolio.Tennisfolio.common.Gender;
 import com.tennisfolio.Tennisfolio.config.QuerydslConfig;
-import com.tennisfolio.Tennisfolio.meeting.domain.AttendanceStatus;
-import com.tennisfolio.Tennisfolio.meeting.domain.Gender;
-import com.tennisfolio.Tennisfolio.meeting.domain.MeetingParticipantType;
-import com.tennisfolio.Tennisfolio.meeting.domain.MeetingStatus;
-import com.tennisfolio.Tennisfolio.meeting.entity.Meeting;
-import com.tennisfolio.Tennisfolio.meeting.entity.MeetingAttendance;
-import com.tennisfolio.Tennisfolio.meeting.repository.MeetingAttendanceRepository;
-import com.tennisfolio.Tennisfolio.meeting.repository.MeetingRepository;
+import com.tennisfolio.Tennisfolio.matching.entity.*;
+import com.tennisfolio.Tennisfolio.matching.repository.*;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
-
 import java.time.LocalDateTime;
-import java.util.List;
-
 import static org.assertj.core.api.Assertions.assertThat;
 
 @DataJpaTest
 @Import({QuerydslConfig.class, ClubDashboardQueryRepository.class})
 class ClubDashboardQueryRepositoryTest {
-
-    private static final LocalDateTime FROM = LocalDateTime.of(2026, 7, 13, 0, 0);
-    private static final LocalDateTime TO = LocalDateTime.of(2026, 8, 11, 23, 59, 59);
-
-    @Autowired
-    private ClubRepository clubRepository;
-
-    @Autowired
-    private ClubMemberRepository clubMemberRepository;
-
-    @Autowired
-    private ClubSkillTierRepository clubSkillTierRepository;
-
-    @Autowired
-    private MeetingRepository meetingRepository;
-
-    @Autowired
-    private MeetingAttendanceRepository meetingAttendanceRepository;
-
-    @Autowired
-    private ClubDashboardQueryRepository dashboardQueryRepository;
+    @Autowired ClubRepository clubs;
+    @Autowired ClubMemberRepository members;
+    @Autowired CompetitionRepository competitions;
+    @Autowired CompetitionEntryRepository entries;
+    @Autowired GameRepository games;
+    @Autowired GameEntryRepository gameEntries;
+    @Autowired ClubDashboardQueryRepository dashboard;
 
     @Test
-    void findDashboardData_aggregatesActiveMembersAndEligibleMeetingAttendance() {
-        Club club = clubRepository.saveAndFlush(new Club("Dashboard club", "desc", 1L));
-        ClubSkillTier beginner = clubSkillTierRepository.saveAndFlush(new ClubSkillTier(club, "Beginner", 1));
-        ClubSkillTier advanced = clubSkillTierRepository.saveAndFlush(new ClubSkillTier(club, "Advanced", 2));
+    void registrationsUseMemberIdsAndOperatingPeriodAndExcludeDeletedCompetitions() {
+        Club club = clubs.saveAndFlush(new Club("Club", null, 1L));
+        Club other = clubs.saveAndFlush(new Club("Other", null, 2L));
+        ClubMember member = members.saveAndFlush(new ClubMember(club, "Alex", Gender.MALE, null, null, null));
+        LocalDateTime from = LocalDateTime.of(2026, 7, 1, 0, 0);
+        LocalDateTime to = LocalDateTime.of(2026, 7, 31, 23, 59, 59, 999999999);
+        Competition first = competition(club, from);
+        Competition last = competition(club, to);
+        Competition deleted = competition(club, from.plusDays(1));
+        deleted.delete(from.plusDays(2));
+        competitions.saveAndFlush(deleted);
+        CompetitionEntry participant = entry(first, "snapshot", member.getId());
+        for (int round = 1; round <= 3; round++) {
+            Game game = games.saveAndFlush(new Game(first, round, 1, Game.MatchType.MALE));
+            gameEntries.saveAndFlush(new GameEntry(game, participant, GameEntry.Team.A));
+        }
+        entry(first, "Alex", null); // Same name is still a guest, never matched by name.
+        entry(last, "renamed", member.getId());
+        entry(deleted, "deleted", member.getId());
+        entry(competition(club, from.minusNanos(1)), "before", member.getId());
+        entry(competition(club, to.plusNanos(1)), "after", member.getId());
+        entry(competition(other, from), "other", member.getId());
 
-        ClubMember attendingMan = member(club, "Alex", Gender.MALE, beginner);
-        ClubMember attendingWoman = member(club, "Jamie", Gender.FEMALE, advanced);
-        ClubMember unclassifiedMan = member(club, "Robin", Gender.MALE, null);
-        ClubMember inactiveWoman = member(club, "Former", Gender.FEMALE, beginner);
-        inactiveWoman.changeStatus(com.tennisfolio.Tennisfolio.club.entity.ClubMemberStatus.WITHDRAWN, java.time.LocalDate.now());
-        clubMemberRepository.saveAllAndFlush(List.of(attendingMan, attendingWoman, unclassifiedMan, inactiveWoman));
-
-        Meeting firstMeeting = meeting(club.getId(), "First", LocalDateTime.of(2026, 7, 20, 10, 0));
-        Meeting secondMeeting = meeting(club.getId(), "Second", LocalDateTime.of(2026, 8, 10, 10, 0));
-        Meeting cancelledMeeting = meeting(club.getId(), "Cancelled", LocalDateTime.of(2026, 8, 5, 10, 0));
-        cancelledMeeting.updateStatus(MeetingStatus.CANCELLED);
-        Meeting outsideMeeting = meeting(club.getId(), "Outside", LocalDateTime.of(2026, 7, 12, 10, 0));
-        Meeting deletedMeeting = meeting(club.getId(), "Deleted", LocalDateTime.of(2026, 8, 9, 10, 0));
-        deletedMeeting.delete(LocalDateTime.of(2026, 8, 1, 0, 0));
-        meetingRepository.saveAllAndFlush(List.of(firstMeeting, secondMeeting, cancelledMeeting, outsideMeeting, deletedMeeting));
-
-        meetingAttendanceRepository.saveAllAndFlush(List.of(
-                memberAttendance(firstMeeting, "Alex", Gender.MALE, AttendanceStatus.ATTENDING, attendingMan.getId()),
-                attendance(firstMeeting, "Guest", Gender.FEMALE, AttendanceStatus.ATTENDING),
-                memberAttendance(firstMeeting, "Jamie", Gender.FEMALE, AttendanceStatus.WAITING, attendingWoman.getId()),
-                memberAttendance(secondMeeting, "Robin", Gender.MALE, AttendanceStatus.ATTENDING, unclassifiedMan.getId()),
-                attendance(cancelledMeeting, "Cancelled guest", Gender.MALE, AttendanceStatus.ATTENDING),
-                attendance(outsideMeeting, "Outside guest", Gender.MALE, AttendanceStatus.ATTENDING),
-                attendance(deletedMeeting, "Deleted guest", Gender.MALE, AttendanceStatus.ATTENDING)
-        ));
-
-        ClubDashboardData result =
-                dashboardQueryRepository.findDashboardData(club.getId(), FROM, TO);
-
-        assertThat(result.getActiveMemberCount()).isEqualTo(3);
-        assertThat(result.getGenderCounts())
-                .extracting(ClubDashboardGenderCount::getCount)
-                .containsExactly(2L, 1L);
-        assertThat(result.getSkillTierCounts())
-                .extracting(ClubDashboardSkillTierCount::getName)
-                .containsExactly("Beginner", "Advanced");
-        assertThat(result.getUnclassifiedSkillMemberCount()).isEqualTo(1);
-        assertThat(result.getMeetingCount()).isEqualTo(2);
-        assertThat(result.getCancelledMeetingCount()).isEqualTo(1);
-        assertThat(result.getMemberAttendanceCount()).isEqualTo(2);
-        assertThat(result.getGuestAttendanceCount()).isEqualTo(1);
-        assertThat(result.getParticipantCount()).isEqualTo(2);
-        assertThat(result.getRecentMeetings())
-                .extracting(ClubDashboardRecentMeeting::getTitle)
-                .containsExactly("Second", "First");
-        assertThat(result.getRecentMeetings().get(0).getMemberAttendanceCount()).isEqualTo(1);
-        assertThat(result.getRecentMeetings().get(0).getGuestAttendanceCount()).isZero();
+        ClubDashboardMonthlyData result = dashboard.findMonthlyDashboardData(club.getId(), from, to,
+                ClubDashboardMemberFilter.ALL, 0, 10);
+        assertThat(result.getCompetitionCount()).isEqualTo(2);
+        assertThat(result.getMemberRegistrationCount()).isEqualTo(2);
+        assertThat(result.getGuestRegistrationCount()).isEqualTo(1);
+        assertThat(result.getParticipantCount()).isEqualTo(1);
+        assertThat(result.getMembers().getContent().get(0).getRegistrationCount()).isEqualTo(2);
+        assertThat(result.getCompetitions()).hasSize(2);
     }
 
     @Test
-    void findMonthlyDashboardData_returnsFilteredMemberPageAndAllMonthMeetings() {
-        Club club = clubRepository.saveAndFlush(new Club("Monthly dashboard club", "desc", 1L));
-        ClubMember alex = member(club, "Alex", Gender.MALE, null);
-        ClubMember jamie = member(club, "Jamie", Gender.FEMALE, null);
-        ClubMember robin = member(club, "Robin", Gender.MALE, null);
-        clubMemberRepository.saveAllAndFlush(List.of(alex, jamie, robin));
-
-        Meeting firstMeeting = meeting(club.getId(), "First", LocalDateTime.of(2026, 8, 2, 10, 0));
-        Meeting cancelledMeeting = meeting(club.getId(), "Cancelled", LocalDateTime.of(2026, 8, 9, 10, 0));
-        cancelledMeeting.updateStatus(MeetingStatus.CANCELLED);
-        Meeting secondMeeting = meeting(club.getId(), "Second", LocalDateTime.of(2026, 8, 16, 10, 0));
-        meetingRepository.saveAllAndFlush(List.of(firstMeeting, cancelledMeeting, secondMeeting));
-        meetingAttendanceRepository.saveAllAndFlush(List.of(
-                memberAttendance(firstMeeting, "Alex", Gender.MALE, AttendanceStatus.ATTENDING, alex.getId()),
-                memberAttendance(firstMeeting, "Robin", Gender.MALE, AttendanceStatus.ATTENDING, robin.getId()),
-                attendance(firstMeeting, "Guest", Gender.FEMALE, AttendanceStatus.ATTENDING),
-                memberAttendance(secondMeeting, "Robin", Gender.MALE, AttendanceStatus.ATTENDING, robin.getId()),
-                attendance(cancelledMeeting, "Cancelled guest", Gender.FEMALE, AttendanceStatus.ATTENDING)
-        ));
-
-        ClubDashboardMonthlyData result = dashboardQueryRepository.findMonthlyDashboardData(
-                club.getId(),
-                LocalDateTime.of(2026, 8, 1, 0, 0),
-                LocalDateTime.of(2026, 8, 31, 23, 59, 59),
-                ClubDashboardMemberFilter.PARTICIPATED,
-                0,
-                1
-        );
-
-        assertThat(result.getActiveMemberCount()).isEqualTo(3);
-        assertThat(result.getMeetingCount()).isEqualTo(2);
-        assertThat(result.getMemberAttendanceCount()).isEqualTo(3);
-        assertThat(result.getGuestAttendanceCount()).isEqualTo(1);
-        assertThat(result.getParticipantCount()).isEqualTo(2);
-        assertThat(result.getMembers().getTotalElements()).isEqualTo(2);
-        assertThat(result.getMembers().getTotalPages()).isEqualTo(2);
-        assertThat(result.getMembers().getContent())
-                .extracting(ClubDashboardMemberActivity::getMemberName)
-                .containsExactly("Robin");
-        assertThat(result.getMeetings())
-                .extracting(ClubDashboardMonthlyMeeting::getTitle)
-                .containsExactly("First", "Cancelled", "Second");
+    void unverifiedHistoryIsExcludedAndWithdrawnMembersDoNotInflateActiveParticipationRate() {
+        Club club = clubs.saveAndFlush(new Club("Club", null, 1L));
+        ClubMember former = new ClubMember(club, "Former", Gender.MALE, null, null, null);
+        former.changeStatus(ClubMemberStatus.WITHDRAWN, java.time.LocalDate.of(2026, 7, 1));
+        members.saveAndFlush(former);
+        LocalDateTime from = LocalDateTime.of(2026, 7, 1, 0, 0);
+        Competition competition = competition(club, from);
+        CompetitionEntry legacy = entry(competition, "Legacy", null);
+        org.springframework.test.util.ReflectionTestUtils.setField(legacy, "registrationVerified", false);
+        entries.saveAndFlush(legacy);
+        entry(competition, "Former", former.getId());
+        ClubDashboardMonthlyData result = dashboard.findMonthlyDashboardData(club.getId(), from, from.plusMonths(1),
+                ClubDashboardMemberFilter.ALL, 0, 10);
+        assertThat(result.getCompetitionCount()).isEqualTo(1);
+        assertThat(result.getGuestRegistrationCount()).isZero();
+        assertThat(result.getMemberRegistrationCount()).isEqualTo(1);
+        assertThat(result.getParticipantCount()).isZero();
+        assertThat(result.getMembers().getContent()).isEmpty();
     }
 
-    private static ClubMember member(Club club, String name, Gender gender, ClubSkillTier skillTier) {
-        return new ClubMember(club, name, gender, skillTier, null, null);
+    private Competition competition(Club club, LocalDateTime at) {
+        Competition c = new Competition("Competition", 4, 0, 1, 2, 1L, Competition.CompetitionMode.FIXED_SCHEDULE);
+        c.connectClub(club.getId(), at);
+        return competitions.saveAndFlush(c);
     }
-
-    private static Meeting meeting(Long clubId, String title, LocalDateTime startAt) {
-        Meeting meeting = new Meeting(1L, title, startAt, startAt.plusHours(2), null, null, null, null, 2, 6);
-        meeting.connectClub(clubId);
-        return meeting;
-    }
-
-    private static MeetingAttendance attendance(
-            Meeting meeting,
-            String name,
-            Gender gender,
-            AttendanceStatus attendanceStatus
-    ) {
-        return new MeetingAttendance(meeting, name, gender, attendanceStatus);
-    }
-
-    private static MeetingAttendance memberAttendance(
-            Meeting meeting,
-            String name,
-            Gender gender,
-            AttendanceStatus attendanceStatus,
-            Long clubMemberId
-    ) {
-        MeetingAttendance attendance = attendance(meeting, name, gender, attendanceStatus);
-        attendance.assignParticipant(MeetingParticipantType.CLUB_MEMBER, clubMemberId);
-        return attendance;
+    private CompetitionEntry entry(Competition competition, String name, Long memberId) {
+        CompetitionEntry e = new CompetitionEntry(competition, name, CompetitionEntry.Gender.MALE);
+        e.snapshotParticipant(memberId, null, null, null);
+        return entries.saveAndFlush(e);
     }
 }

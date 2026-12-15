@@ -74,7 +74,7 @@ class ClubDashboardQueryServiceTest {
     }
 
     @Test
-    void getDashboard_usesLatestMeetingMonthWhenCurrentMonthHasNoMeetings() {
+    void getDashboard_usesLatestCompetitionMonthWhenCurrentMonthHasNoCompetitions() {
         ClubDashboardMonthlyData emptyData = monthlyData(0);
         ClubDashboardMonthlyData latestData = monthlyData(2);
         when(clubAccessService.requireOperator("club-public-id", 10L)).thenReturn(club());
@@ -83,7 +83,7 @@ class ClubDashboardQueryServiceTest {
                 eq(LocalDateTime.of(2026, 8, 31, 23, 59, 59, 999_999_999)),
                 eq(ClubDashboardMemberFilter.ALL), eq(0), eq(10)
         )).thenReturn(emptyData);
-        when(dashboardQueryRepository.findLatestActiveMeetingStartAt(
+        when(dashboardQueryRepository.findLatestActiveCompetitionStartAt(
                 eq(100L), eq(LocalDateTime.of(2026, 8, 31, 23, 59, 59, 999_999_999))
         ))
                 .thenReturn(LocalDateTime.of(2026, 7, 31, 19, 0));
@@ -97,29 +97,29 @@ class ClubDashboardQueryServiceTest {
 
         assertThat(response.getPeriod().getYear()).isEqualTo(2026);
         assertThat(response.getPeriod().getMonth()).isEqualTo(7);
-        assertThat(response.isHasMeetingHistory()).isTrue();
+        assertThat(response.isHasCompetitionHistory()).isTrue();
     }
 
     @Test
-    void getDashboard_marksDashboardEmptyWhenNoMeetingHistoryExists() {
+    void getDashboard_marksDashboardEmptyWhenNoCompetitionHistoryExists() {
         when(clubAccessService.requireOperator("club-public-id", 10L)).thenReturn(club());
         when(dashboardQueryRepository.findMonthlyDashboardData(
                 eq(100L), eq(LocalDateTime.of(2026, 8, 1, 0, 0)),
                 eq(LocalDateTime.of(2026, 8, 31, 23, 59, 59, 999_999_999)),
                 eq(ClubDashboardMemberFilter.ALL), eq(0), eq(10)
         )).thenReturn(monthlyData(0));
-        when(dashboardQueryRepository.findLatestActiveMeetingStartAt(
+        when(dashboardQueryRepository.findLatestActiveCompetitionStartAt(
                 eq(100L), eq(LocalDateTime.of(2026, 8, 31, 23, 59, 59, 999_999_999))
         )).thenReturn(null);
 
         var response = service.getDashboard("club-public-id", 10L, null, ClubDashboardMemberFilter.ALL, 0);
 
-        assertThat(response.isHasMeetingHistory()).isFalse();
+        assertThat(response.isHasCompetitionHistory()).isFalse();
     }
 
-    private static ClubDashboardMonthlyData monthlyData(long meetingCount) {
+    private static ClubDashboardMonthlyData monthlyData(long competitionCount) {
         return new ClubDashboardMonthlyData(
-                10, meetingCount, 0, 0, 0, new ClubDashboardMemberPage(List.of(), 0, 10, 10, 1), List.of()
+                10, competitionCount, 0, 0, 0, new ClubDashboardMemberPage(List.of(), 0, 10, 10, 1), List.of()
         );
     }
 

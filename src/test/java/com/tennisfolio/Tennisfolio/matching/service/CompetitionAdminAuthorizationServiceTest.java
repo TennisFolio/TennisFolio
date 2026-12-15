@@ -4,8 +4,6 @@ import com.tennisfolio.Tennisfolio.club.service.ClubAccessService;
 import com.tennisfolio.Tennisfolio.exception.NotFoundException;
 import com.tennisfolio.Tennisfolio.matching.entity.Competition;
 import com.tennisfolio.Tennisfolio.matching.repository.CompetitionRepository;
-import com.tennisfolio.Tennisfolio.meeting.entity.Meeting;
-import com.tennisfolio.Tennisfolio.meeting.repository.MeetingRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -38,8 +36,6 @@ class CompetitionAdminAuthorizationServiceTest {
     @Mock
     private CompetitionAdminTokenService tokenService;
 
-    @Mock
-    private MeetingRepository meetingRepository;
 
     @Mock
     private ClubAccessService clubAccessService;
@@ -54,7 +50,6 @@ class CompetitionAdminAuthorizationServiceTest {
                 competitionRepository,
                 tokenService,
                 passwordEncoder,
-                meetingRepository,
                 clubAccessService
         );
     }
@@ -81,7 +76,6 @@ class CompetitionAdminAuthorizationServiceTest {
         Competition competition = clubSessionCompetition(1L, "public-id", null);
         when(competitionRepository.findByPublicIdAndDeletedAtIsNullForUpdate("public-id"))
                 .thenReturn(Optional.of(competition));
-        when(meetingRepository.findByCompetitionIdAndDeletedAtIsNull(1L)).thenReturn(Optional.empty());
 
         ResponseStatusException exception = assertThrows(
                 ResponseStatusException.class,
@@ -189,14 +183,13 @@ class CompetitionAdminAuthorizationServiceTest {
         );
         service.validateManagementAccess(competition, 10L, null);
 
-        verifyNoInteractions(tokenService, meetingRepository, clubAccessService);
+        verifyNoInteractions(tokenService, clubAccessService);
     }
 
     @Test
     void validateManagementAccess_allowsLinkedClubAdminWithoutToken() {
         Competition competition = ownedCompetition(1L, "public-id", 20L, Competition.CompetitionMode.CLUB_SESSION);
-        Meeting meeting = clubMeeting(1L, 100L);
-        when(meetingRepository.findByCompetitionIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(meeting));
+        competition.connectClub(100L, LocalDateTime.now());
         when(clubAccessService.isOperator(100L, 10L)).thenReturn(true);
 
         service.validateManagementAccess(competition, 10L, null);
@@ -224,8 +217,7 @@ class CompetitionAdminAuthorizationServiceTest {
     @Test
     void validateManagementAccess_rejectsMemberWithoutToken() {
         Competition competition = ownedCompetition(1L, "public-id", 20L, Competition.CompetitionMode.CLUB_SESSION);
-        Meeting meeting = clubMeeting(1L, 100L);
-        when(meetingRepository.findByCompetitionIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(meeting));
+        competition.connectClub(100L, LocalDateTime.now());
         when(clubAccessService.isOperator(100L, 10L)).thenReturn(false);
 
         ResponseStatusException exception = assertThrows(
@@ -237,19 +229,27 @@ class CompetitionAdminAuthorizationServiceTest {
     }
 
     @Test
-    void setAdminPassword_allowsLinkedClubAdminWithoutEditToken() {
-        Competition competition = ownedCompetition(1L, "public-id", 20L, Competition.CompetitionMode.CLUB_SESSION);
-        Meeting meeting = clubMeeting(1L, 100L);
-        when(competitionRepository.findByPublicIdAndDeletedAtIsNullForUpdate("public-id"))
-                .thenReturn(Optional.of(competition));
-        when(meetingRepository.findByCompetitionIdAndDeletedAtIsNull(1L)).thenReturn(Optional.of(meeting));
-        when(clubAccessService.isOperator(100L, 10L)).thenReturn(true);
-        when(tokenService.createToken("public-id")).thenReturn("fresh-token");
+    void clubCompetition_rejectsFormerCreatorAndToken() {
+        Competition competition = ownedCompetition(1L, "public-id", 10L, Competition.CompetitionMode.FIXED_SCHEDULE);
+        competition.connectClub(100L, LocalDateTime.now());
+        when(clubAccessService.isOperator(100L, 10L)).thenReturn(false);
+        ResponseStatusException ex = assertThrows(ResponseStatusException.class,
+                () -> service.validateManagementAccess(competition, 10L, "previous-creator-token"));
+        assertEquals(HttpStatus.FORBIDDEN, ex.getStatusCode());
+        verifyNoInteractions(tokenService);
+    }
 
-        String token = service.setAdminPassword("public-id", 10L, null, "1234");
-
-        assertEquals("fresh-token", token);
-        assertTrue(passwordEncoder.matches("1234", competition.getAdminPasswordHash()));
+    @Test
+    void clubCompetition_rejectsPasswordLoginAndAnonymousToken() {
+        Competition competition = ownedCompetition(1L, "public-id", 10L, Competition.CompetitionMode.FIXED_SCHEDULE);
+        competition.connectClub(100L, LocalDateTime.now());
+        competition.setAdminPasswordHash(passwordEncoder.encode("1234"));
+        when(competitionRepository.findByPublicIdAndDeletedAtIsNull("public-id")).thenReturn(Optional.of(competition));
+        assertEquals(HttpStatus.FORBIDDEN, assertThrows(ResponseStatusException.class,
+                () -> service.login("public-id", "1234")).getStatusCode());
+        assertEquals(HttpStatus.UNAUTHORIZED, assertThrows(ResponseStatusException.class,
+                () -> service.validateManagementAccess(competition, null, "previous-token")).getStatusCode());
+        verifyNoInteractions(tokenService);
     }
 
     @Test
@@ -267,23 +267,4 @@ class CompetitionAdminAuthorizationServiceTest {
         assertEquals(HttpStatus.CONFLICT, exception.getStatusCode());
     }
 
-    private static Meeting clubMeeting(Long competitionId, Long clubId) {
-        Meeting meeting = new Meeting(
-                10L,
-                "Saturday doubles",
-                LocalDateTime.of(2026, 7, 4, 10, 0),
-                LocalDateTime.of(2026, 7, 4, 12, 0),
-                null,
-                null,
-                null,
-                null,
-                2,
-                6
-        );
-        ReflectionTestUtils.setField(meeting, "id", 50L);
-        ReflectionTestUtils.setField(meeting, "publicId", "meeting-public-id");
-        meeting.connectClub(clubId);
-        meeting.connectCompetition(competitionId);
-        return meeting;
-    }
 }

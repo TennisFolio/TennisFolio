@@ -12,18 +12,16 @@ import com.tennisfolio.Tennisfolio.club.dto.ClubDashboardMemberActivity;
 import com.tennisfolio.Tennisfolio.club.dto.ClubDashboardMemberFilter;
 import com.tennisfolio.Tennisfolio.club.dto.ClubDashboardMemberPage;
 import com.tennisfolio.Tennisfolio.club.dto.ClubDashboardMonthlyData;
-import com.tennisfolio.Tennisfolio.club.dto.ClubDashboardMonthlyMeeting;
-import com.tennisfolio.Tennisfolio.club.dto.ClubDashboardRecentMeeting;
+import com.tennisfolio.Tennisfolio.club.dto.ClubDashboardMonthlyCompetition;
+import com.tennisfolio.Tennisfolio.club.dto.ClubDashboardRecentCompetition;
 import com.tennisfolio.Tennisfolio.club.dto.ClubDashboardSkillTierCount;
 import com.tennisfolio.Tennisfolio.club.entity.QClubMember;
 import com.tennisfolio.Tennisfolio.club.entity.QClubSkillTier;
 import com.tennisfolio.Tennisfolio.club.entity.ClubMemberStatus;
-import com.tennisfolio.Tennisfolio.meeting.domain.AttendanceStatus;
-import com.tennisfolio.Tennisfolio.meeting.domain.Gender;
-import com.tennisfolio.Tennisfolio.meeting.domain.MeetingParticipantType;
-import com.tennisfolio.Tennisfolio.meeting.domain.MeetingStatus;
-import com.tennisfolio.Tennisfolio.meeting.entity.QMeeting;
-import com.tennisfolio.Tennisfolio.meeting.entity.QMeetingAttendance;
+import com.tennisfolio.Tennisfolio.common.Gender;
+import com.tennisfolio.Tennisfolio.matching.entity.Competition.CompetitionStatus;
+import com.tennisfolio.Tennisfolio.matching.entity.QCompetition;
+import com.tennisfolio.Tennisfolio.matching.entity.QCompetitionEntry;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDateTime;
@@ -47,24 +45,22 @@ public class ClubDashboardQueryRepository {
         List<ClubDashboardGenderCount> genderCounts = findGenderCounts(clubId);
         List<ClubDashboardSkillTierCount> skillTierCounts = findSkillTierCounts(clubId);
         long unclassifiedSkillMemberCount = countUnclassifiedSkillMembers(clubId);
-        long meetingCount = countMeetings(clubId, from, to, false);
-        long cancelledMeetingCount = countMeetings(clubId, from, to, true);
-        long memberAttendanceCount = countMemberAttendances(clubId, from, to);
-        long guestAttendanceCount = countGuestAttendances(clubId, from, to);
+        long competitionCount = countCompetitions(clubId, from, to);
+        long memberRegistrationCount = countMemberRegistrations(clubId, from, to);
+        long guestRegistrationCount = countGuestRegistrations(clubId, from, to);
         long participantCount = countParticipatingMembers(clubId, from, to);
-        List<ClubDashboardRecentMeeting> recentMeetings = findRecentMeetings(clubId, from, to);
+        List<ClubDashboardRecentCompetition> recentCompetitions = findRecentCompetitions(clubId, from, to);
 
         return new ClubDashboardData(
                 activeMemberCount,
                 genderCounts,
                 skillTierCounts,
                 unclassifiedSkillMemberCount,
-                meetingCount,
-                cancelledMeetingCount,
-                memberAttendanceCount,
-                guestAttendanceCount,
+                competitionCount,
+                memberRegistrationCount,
+                guestRegistrationCount,
                 participantCount,
-                recentMeetings
+                recentCompetitions
         );
     }
 
@@ -78,25 +74,24 @@ public class ClubDashboardQueryRepository {
     ) {
         return new ClubDashboardMonthlyData(
                 countActiveMembers(clubId),
-                countMeetings(clubId, from, to, false),
-                countMemberAttendances(clubId, from, to),
-                countGuestAttendances(clubId, from, to),
+                countCompetitions(clubId, from, to),
+                countMemberRegistrations(clubId, from, to),
+                countGuestRegistrations(clubId, from, to),
                 countParticipatingMembers(clubId, from, to),
                 findMemberActivities(clubId, from, to, memberFilter, page, size),
-                findMonthlyMeetings(clubId, from, to)
+                findMonthlyCompetitions(clubId, from, to)
         );
     }
 
-    public LocalDateTime findLatestActiveMeetingStartAt(Long clubId, LocalDateTime to) {
-        QMeeting meeting = QMeeting.meeting;
+    public LocalDateTime findLatestActiveCompetitionStartAt(Long clubId, LocalDateTime to) {
+        QCompetition competition = QCompetition.competition;
         return queryFactory
-                .select(meeting.startAt.max())
-                .from(meeting)
+                .select(competition.startAt.max())
+                .from(competition)
                 .where(
-                        meeting.clubId.eq(clubId),
-                        meeting.deletedAt.isNull(),
-                        meeting.status.ne(MeetingStatus.CANCELLED),
-                        meeting.startAt.loe(to)
+                        competition.clubId.eq(clubId),
+                        competition.deletedAt.isNull(),
+                        competition.startAt.loe(to)
                 )
                 .fetchOne();
     }
@@ -112,31 +107,31 @@ public class ClubDashboardQueryRepository {
         int normalizedPage = Math.max(page, 0);
         int normalizedSize = Math.max(size, 1);
         QClubMember clubMember = QClubMember.clubMember;
-        QMeetingAttendance attendance = QMeetingAttendance.meetingAttendance;
-        QMeeting meeting = QMeeting.meeting;
+        QCompetitionEntry registration = QCompetitionEntry.competitionEntry;
+        QCompetition competition = QCompetition.competition;
         List<Tuple> results = queryFactory
-                .select(clubMember.id, clubMember.name, attendance.count())
+                .select(clubMember.id, clubMember.name, registration.count())
                 .from(clubMember)
-                .leftJoin(attendance).on(
-                        attendance.clubMemberId.eq(clubMember.id),
-                        attendingCondition(attendance),
-                        memberAttendanceCondition(attendance),
-                        attendance.meeting.id.in(
-                                JPAExpressions.select(meeting.id)
-                                        .from(meeting)
-                                        .where(eligibleNonCancelledMeetingCondition(meeting, clubId, from, to))
+                .leftJoin(registration).on(
+                        registration.clubMemberId.eq(clubMember.id),
+                        verifiedRegistrationCondition(registration),
+                        memberRegistrationCondition(registration),
+                        registration.competition.id.in(
+                                JPAExpressions.select(competition.id)
+                                        .from(competition)
+                                        .where(eligibleCompetitionCondition(competition, clubId, from, to))
                         )
                 )
                 .where(clubMember.club.id.eq(clubId), clubMember.memberStatus.eq(ClubMemberStatus.ACTIVE))
                 .groupBy(clubMember.id, clubMember.name)
-                .orderBy(attendance.count().desc(), clubMember.name.asc(), clubMember.id.asc())
+                .orderBy(registration.count().desc(), clubMember.name.asc(), clubMember.id.asc())
                 .fetch();
 
         List<ClubDashboardMemberActivity> filteredMembers = results.stream()
                 .map(result -> new ClubDashboardMemberActivity(
                         result.get(clubMember.id),
                         result.get(clubMember.name),
-                        zeroIfNull(result.get(attendance.count()))
+                        zeroIfNull(result.get(registration.count()))
                 ))
                 .filter(member -> matchesMemberFilter(member, memberFilter))
                 .toList();
@@ -157,42 +152,42 @@ public class ClubDashboardQueryRepository {
     private boolean matchesMemberFilter(ClubDashboardMemberActivity member, ClubDashboardMemberFilter memberFilter) {
         return switch (memberFilter) {
             case ALL -> true;
-            case PARTICIPATED -> member.getAttendanceCount() > 0;
-            case NOT_PARTICIPATED -> member.getAttendanceCount() == 0;
+            case PARTICIPATED -> member.getRegistrationCount() > 0;
+            case NOT_PARTICIPATED -> member.getRegistrationCount() == 0;
         };
     }
 
-    private List<ClubDashboardMonthlyMeeting> findMonthlyMeetings(Long clubId, LocalDateTime from, LocalDateTime to) {
-        QMeeting meeting = QMeeting.meeting;
-        QMeetingAttendance attendance = QMeetingAttendance.meetingAttendance;
-        BooleanExpression memberAttendance = attendingCondition(attendance).and(memberAttendanceCondition(attendance));
-        BooleanExpression guestAttendance = attendingCondition(attendance).and(guestAttendanceCondition(attendance));
-        NumberExpression<Long> memberAttendanceCount = new CaseBuilder().when(memberAttendance).then(1L).otherwise(0L).sum();
-        NumberExpression<Long> guestAttendanceCount = new CaseBuilder().when(guestAttendance).then(1L).otherwise(0L).sum();
+    private List<ClubDashboardMonthlyCompetition> findMonthlyCompetitions(Long clubId, LocalDateTime from, LocalDateTime to) {
+        QCompetition competition = QCompetition.competition;
+        QCompetitionEntry registration = QCompetitionEntry.competitionEntry;
+        BooleanExpression memberRegistration = verifiedRegistrationCondition(registration).and(memberRegistrationCondition(registration));
+        BooleanExpression guestRegistration = verifiedRegistrationCondition(registration).and(guestRegistrationCondition(registration));
+        NumberExpression<Long> memberRegistrationCount = new CaseBuilder().when(memberRegistration).then(1L).otherwise(0L).sum();
+        NumberExpression<Long> guestRegistrationCount = new CaseBuilder().when(guestRegistration).then(1L).otherwise(0L).sum();
 
         return queryFactory
                 .select(
-                        meeting.publicId,
-                        meeting.startAt,
-                        meeting.title,
-                        meeting.status,
-                        memberAttendanceCount,
-                        guestAttendanceCount
+                        competition.publicId,
+                        competition.startAt,
+                        competition.name,
+                        competition.status,
+                        memberRegistrationCount,
+                        guestRegistrationCount
                 )
-                .from(meeting)
-                .leftJoin(attendance).on(attendance.meeting.eq(meeting), attendance.deletedAt.isNull())
-                .where(eligibleMeetingCondition(meeting, clubId, from, to))
-                .groupBy(meeting.id, meeting.publicId, meeting.startAt, meeting.title, meeting.status)
-                .orderBy(meeting.startAt.asc(), meeting.id.asc())
+                .from(competition)
+                .leftJoin(registration).on(registration.competition.eq(competition))
+                .where(eligibleCompetitionCondition(competition, clubId, from, to))
+                .groupBy(competition.id, competition.publicId, competition.startAt, competition.name, competition.status)
+                .orderBy(competition.startAt.asc(), competition.id.asc())
                 .fetch()
                 .stream()
-                .map(result -> new ClubDashboardMonthlyMeeting(
-                        result.get(meeting.publicId),
-                        result.get(meeting.startAt),
-                        result.get(meeting.title),
-                        result.get(meeting.status),
-                        zeroIfNull(result.get(memberAttendanceCount)),
-                        zeroIfNull(result.get(guestAttendanceCount))
+                .map(result -> new ClubDashboardMonthlyCompetition(
+                        result.get(competition.publicId),
+                        result.get(competition.startAt),
+                        result.get(competition.name),
+                        result.get(competition.status),
+                        zeroIfNull(result.get(memberRegistrationCount)),
+                        zeroIfNull(result.get(guestRegistrationCount))
                 ))
                 .toList();
     }
@@ -261,133 +256,117 @@ public class ClubDashboardQueryRepository {
                 .fetchOne());
     }
 
-    private long countMeetings(Long clubId, LocalDateTime from, LocalDateTime to, boolean cancelled) {
-        QMeeting meeting = QMeeting.meeting;
-        BooleanExpression statusCondition = cancelled
-                ? meeting.status.eq(MeetingStatus.CANCELLED)
-                : meeting.status.ne(MeetingStatus.CANCELLED);
-        return zeroIfNull(queryFactory
-                .select(meeting.count())
-                .from(meeting)
-                .where(eligibleMeetingCondition(meeting, clubId, from, to), statusCondition)
-                .fetchOne());
+    private long countCompetitions(Long clubId, LocalDateTime from, LocalDateTime to) {
+        QCompetition competition = QCompetition.competition;
+        return zeroIfNull(queryFactory.select(competition.count()).from(competition)
+                .where(eligibleCompetitionCondition(competition, clubId, from, to)).fetchOne());
     }
 
-    private long countMemberAttendances(Long clubId, LocalDateTime from, LocalDateTime to) {
-        QMeeting meeting = QMeeting.meeting;
-        QMeetingAttendance attendance = QMeetingAttendance.meetingAttendance;
-        return countAttendances(clubId, from, to, memberAttendanceCondition(attendance));
+    private long countMemberRegistrations(Long clubId, LocalDateTime from, LocalDateTime to) {
+        QCompetition competition = QCompetition.competition;
+        QCompetitionEntry registration = QCompetitionEntry.competitionEntry;
+        return countRegistrations(clubId, from, to, memberRegistrationCondition(registration));
     }
 
-    private long countGuestAttendances(Long clubId, LocalDateTime from, LocalDateTime to) {
-        QMeetingAttendance attendance = QMeetingAttendance.meetingAttendance;
-        return countAttendances(clubId, from, to, guestAttendanceCondition(attendance));
+    private long countGuestRegistrations(Long clubId, LocalDateTime from, LocalDateTime to) {
+        QCompetitionEntry registration = QCompetitionEntry.competitionEntry;
+        return countRegistrations(clubId, from, to, guestRegistrationCondition(registration));
     }
 
-    private long countAttendances(
+    private long countRegistrations(
             Long clubId,
             LocalDateTime from,
             LocalDateTime to,
             BooleanExpression participantCondition
     ) {
-        QMeeting meeting = QMeeting.meeting;
-        QMeetingAttendance attendance = QMeetingAttendance.meetingAttendance;
+        QCompetition competition = QCompetition.competition;
+        QCompetitionEntry registration = QCompetitionEntry.competitionEntry;
         return zeroIfNull(queryFactory
-                .select(attendance.count())
-                .from(attendance)
-                .join(attendance.meeting, meeting)
+                .select(registration.count())
+                .from(registration)
+                .join(registration.competition, competition)
                 .where(
-                        eligibleNonCancelledMeetingCondition(meeting, clubId, from, to),
-                        attendingCondition(attendance),
+                        eligibleCompetitionCondition(competition, clubId, from, to),
+                        verifiedRegistrationCondition(registration),
                         participantCondition
                 )
                 .fetchOne());
     }
 
     private long countParticipatingMembers(Long clubId, LocalDateTime from, LocalDateTime to) {
-        QMeeting meeting = QMeeting.meeting;
-        QMeetingAttendance attendance = QMeetingAttendance.meetingAttendance;
+        QCompetition competition = QCompetition.competition;
+        QCompetitionEntry registration = QCompetitionEntry.competitionEntry;
+        QClubMember member = QClubMember.clubMember;
         return zeroIfNull(queryFactory
-                .select(attendance.clubMemberId.countDistinct())
-                .from(attendance)
-                .join(attendance.meeting, meeting)
+                .select(registration.clubMemberId.countDistinct())
+                .from(registration)
+                .join(registration.competition, competition)
+                .join(member).on(member.id.eq(registration.clubMemberId), member.club.id.eq(clubId), member.memberStatus.eq(ClubMemberStatus.ACTIVE))
                 .where(
-                        eligibleNonCancelledMeetingCondition(meeting, clubId, from, to),
-                        attendingCondition(attendance),
-                        memberAttendanceCondition(attendance)
+                        eligibleCompetitionCondition(competition, clubId, from, to),
+                        verifiedRegistrationCondition(registration),
+                        memberRegistrationCondition(registration)
                 )
                 .fetchOne());
     }
 
-    private List<ClubDashboardRecentMeeting> findRecentMeetings(Long clubId, LocalDateTime from, LocalDateTime to) {
-        QMeeting meeting = QMeeting.meeting;
-        QMeetingAttendance attendance = QMeetingAttendance.meetingAttendance;
-        BooleanExpression memberAttendance = attendingCondition(attendance).and(memberAttendanceCondition(attendance));
-        BooleanExpression guestAttendance = attendingCondition(attendance).and(guestAttendanceCondition(attendance));
-        NumberExpression<Long> memberAttendanceCount =
-                new CaseBuilder().when(memberAttendance).then(1L).otherwise(0L).sum();
-        NumberExpression<Long> guestAttendanceCount =
-                new CaseBuilder().when(guestAttendance).then(1L).otherwise(0L).sum();
+    private List<ClubDashboardRecentCompetition> findRecentCompetitions(Long clubId, LocalDateTime from, LocalDateTime to) {
+        QCompetition competition = QCompetition.competition;
+        QCompetitionEntry registration = QCompetitionEntry.competitionEntry;
+        BooleanExpression memberRegistration = verifiedRegistrationCondition(registration).and(memberRegistrationCondition(registration));
+        BooleanExpression guestRegistration = verifiedRegistrationCondition(registration).and(guestRegistrationCondition(registration));
+        NumberExpression<Long> memberRegistrationCount =
+                new CaseBuilder().when(memberRegistration).then(1L).otherwise(0L).sum();
+        NumberExpression<Long> guestRegistrationCount =
+                new CaseBuilder().when(guestRegistration).then(1L).otherwise(0L).sum();
 
         List<Tuple> results = queryFactory
                 .select(
-                        meeting.publicId,
-                        meeting.startAt,
-                        meeting.title,
-                        meeting.status,
-                        memberAttendanceCount,
-                        guestAttendanceCount
+                        competition.publicId,
+                        competition.startAt,
+                        competition.name,
+                        competition.status,
+                        memberRegistrationCount,
+                        guestRegistrationCount
                 )
-                .from(meeting)
-                .leftJoin(attendance).on(attendance.meeting.eq(meeting), attendance.deletedAt.isNull())
-                .where(eligibleNonCancelledMeetingCondition(meeting, clubId, from, to))
-                .groupBy(meeting.id, meeting.publicId, meeting.startAt, meeting.title, meeting.status)
-                .orderBy(meeting.startAt.desc(), meeting.id.desc())
+                .from(competition)
+                .leftJoin(registration).on(registration.competition.eq(competition))
+                .where(eligibleCompetitionCondition(competition, clubId, from, to))
+                .groupBy(competition.id, competition.publicId, competition.startAt, competition.name, competition.status)
+                .orderBy(competition.startAt.desc(), competition.id.desc())
                 .limit(3)
                 .fetch();
 
-        List<ClubDashboardRecentMeeting> recentMeetings = new ArrayList<>();
+        List<ClubDashboardRecentCompetition> recentCompetitions = new ArrayList<>();
         for (Tuple result : results) {
-            recentMeetings.add(new ClubDashboardRecentMeeting(
-                    result.get(meeting.publicId),
-                    result.get(meeting.startAt),
-                    result.get(meeting.title),
-                    result.get(meeting.status),
-                    zeroIfNull(result.get(memberAttendanceCount)),
-                    zeroIfNull(result.get(guestAttendanceCount))
+            recentCompetitions.add(new ClubDashboardRecentCompetition(
+                    result.get(competition.publicId),
+                    result.get(competition.startAt),
+                    result.get(competition.name),
+                    result.get(competition.status),
+                    zeroIfNull(result.get(memberRegistrationCount)),
+                    zeroIfNull(result.get(guestRegistrationCount))
             ));
         }
-        return recentMeetings;
+        return recentCompetitions;
     }
 
-    private BooleanExpression eligibleMeetingCondition(QMeeting meeting, Long clubId, LocalDateTime from, LocalDateTime to) {
-        return meeting.clubId.eq(clubId)
-                .and(meeting.deletedAt.isNull())
-                .and(meeting.startAt.between(from, to));
+    private BooleanExpression eligibleCompetitionCondition(QCompetition competition, Long clubId, LocalDateTime from, LocalDateTime to) {
+        return competition.clubId.eq(clubId)
+                .and(competition.deletedAt.isNull())
+                .and(competition.startAt.between(from, to));
     }
 
-    private BooleanExpression eligibleNonCancelledMeetingCondition(
-            QMeeting meeting,
-            Long clubId,
-            LocalDateTime from,
-            LocalDateTime to
-    ) {
-        return eligibleMeetingCondition(meeting, clubId, from, to)
-                .and(meeting.status.ne(MeetingStatus.CANCELLED));
+    private BooleanExpression verifiedRegistrationCondition(QCompetitionEntry registration) {
+        return registration.id.isNotNull().and(registration.registrationVerified.isTrue());
     }
 
-    private BooleanExpression attendingCondition(QMeetingAttendance attendance) {
-        return attendance.deletedAt.isNull().and(attendance.attendanceStatus.eq(AttendanceStatus.ATTENDING));
+    private BooleanExpression memberRegistrationCondition(QCompetitionEntry registration) {
+        return registration.clubMemberId.isNotNull();
     }
 
-    private BooleanExpression memberAttendanceCondition(QMeetingAttendance attendance) {
-        return attendance.participantType.eq(MeetingParticipantType.CLUB_MEMBER)
-                .and(attendance.clubMemberId.isNotNull());
-    }
-
-    private BooleanExpression guestAttendanceCondition(QMeetingAttendance attendance) {
-        return attendance.participantType.ne(MeetingParticipantType.CLUB_MEMBER)
-                .or(attendance.clubMemberId.isNull());
+    private BooleanExpression guestRegistrationCondition(QCompetitionEntry registration) {
+        return registration.clubMemberId.isNull();
     }
 
     private long zeroIfNull(Long value) {

@@ -23,6 +23,8 @@ import com.tennisfolio.Tennisfolio.matching.repository.GameRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -37,6 +39,7 @@ import java.util.stream.Collectors;
 import static com.tennisfolio.Tennisfolio.matching.MatchingTestFixtures.clubSessionCompetition;
 import static com.tennisfolio.Tennisfolio.matching.MatchingTestFixtures.courtCountUpdateRequest;
 import static com.tennisfolio.Tennisfolio.matching.MatchingTestFixtures.entry;
+import static com.tennisfolio.Tennisfolio.matching.MatchingTestFixtures.fixedScheduleCompetition;
 import static com.tennisfolio.Tennisfolio.matching.MatchingTestFixtures.game;
 import static com.tennisfolio.Tennisfolio.matching.MatchingTestFixtures.gameStatusUpdateRequest;
 import static org.junit.jupiter.api.Assertions.assertEquals;
@@ -48,6 +51,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -289,6 +293,60 @@ class CompetitionGameCommandServiceTest {
                 NotFoundException.class,
                 () -> service.updateGameScore("public-id", 10L, null, request)
         );
+    }
+
+    @ParameterizedTest
+    @CsvSource(value = {"true,NULL,NULL", "true,99,NULL", "false,NULL,NULL", "false,99,invalid-token"}, nullValues = "NULL")
+    void updateGameScore_allowsPublicLinkForClubAndGeneralCompetitions(boolean club, Long userId, String token) {
+        Competition competition = fixedScheduleCompetition(1L, "public-id", "password-hash");
+        if (club) competition.connectClub(20L, java.time.LocalDateTime.of(2026, 12, 14, 19, 0));
+        Game game = game(10L, competition, 1, 1, Game.MatchType.MALE);
+        GameScoreUpdateRequest request = new GameScoreUpdateRequest();
+        request.setTeamAScore(6);
+        request.setTeamBScore(4);
+        request.setTeamATiebreakScore(7);
+        request.setTeamBTiebreakScore(5);
+        when(competitionRepository.findByPublicIdAndDeletedAtIsNull("public-id")).thenReturn(Optional.of(competition));
+        when(gameRepository.findByIdAndCompetitionId(10L, 1L)).thenReturn(Optional.of(game));
+        when(gameEntryRepository.findByGameId(10L)).thenReturn(List.of());
+
+        GameResponse response = service.updateGameScore("public-id", 10L, userId, token, request);
+
+        assertEquals(6, response.getScore().getTeamAScore());
+        assertEquals(4, response.getScore().getTeamBScore());
+        assertEquals(7, response.getScore().getTeamATiebreakScore());
+        assertEquals(5, response.getScore().getTeamBTiebreakScore());
+        verifyNoInteractions(competitionAdminAuthorizationService);
+    }
+
+    @Test
+    void updateGameScore_rejectsGameOutsidePublicCompetition() {
+        Competition competition = fixedScheduleCompetition(1L, "public-id", null);
+        when(competitionRepository.findByPublicIdAndDeletedAtIsNull("public-id")).thenReturn(Optional.of(competition));
+        when(gameRepository.findByIdAndCompetitionId(99L, 1L)).thenReturn(Optional.empty());
+
+        assertThrows(NotFoundException.class,
+                () -> service.updateGameScore("public-id", 99L, null, new GameScoreUpdateRequest()));
+        verifyNoInteractions(gameEntryRepository);
+    }
+
+    @ParameterizedTest
+    @CsvSource({"-1,0,0,0", "0,100,0,0", "0,0,-1,0", "0,0,0,100"})
+    void updateGameScore_rejectsInvalidPublicScores(int a, int b, int tieA, int tieB) {
+        Competition competition = fixedScheduleCompetition(1L, "public-id", null);
+        Game game = game(10L, competition, 1, 1, Game.MatchType.MALE);
+        GameScoreUpdateRequest request = new GameScoreUpdateRequest();
+        request.setTeamAScore(a);
+        request.setTeamBScore(b);
+        request.setTeamATiebreakScore(tieA);
+        request.setTeamBTiebreakScore(tieB);
+        when(competitionRepository.findByPublicIdAndDeletedAtIsNull("public-id")).thenReturn(Optional.of(competition));
+        when(gameRepository.findByIdAndCompetitionId(10L, 1L)).thenReturn(Optional.of(game));
+
+        assertThrows(InvalidRequestException.class,
+                () -> service.updateGameScore("public-id", 10L, null, request));
+        assertEquals(0, game.getTeamAScore());
+        assertEquals(0, game.getTeamBScore());
     }
 
     @Test

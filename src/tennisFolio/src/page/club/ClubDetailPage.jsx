@@ -4,11 +4,12 @@ import ClubDetailView from '../../components/club/ClubDetailView';
 import ClubMessage from '../../components/club/ClubMessage';
 import ClubState from '../../components/club/ClubState';
 import { isClubOperator, sortClubMembers } from '../../components/club/clubUtils';
-import { getClub, getClubMeetings, getClubMembers } from '../../utils/clubApi';
+import { getClub, getClubCompetitions, getClubMembers } from '../../utils/clubApi';
+import { apiRequestSilent } from '../../utils/apiClient';
 import ClubAuthRequired from './ClubAuthRequired';
 import { errorMessage, normalizeClub, unwrapData } from './clubPageUtils';
 import '../Club.css';
-import '../Meeting.css';
+
 
 function currentMonthValue() {
   const now = new Date();
@@ -25,22 +26,22 @@ function ClubDetailPage({ currentUser }) {
   const navigate = useNavigate();
   const location = useLocation();
   const { publicId } = useParams();
-  const [activeTab, setActiveTab] = useState(location.state?.activeTab ?? 'meetings');
+  const [activeTab, setActiveTab] = useState(location.state?.activeTab ?? 'competitions');
   const [selectedClub, setSelectedClub] = useState(null);
   const [members, setMembers] = useState([]);
-  const [meetings, setMeetings] = useState([]);
-  const [selectedMeetingMonth, setSelectedMeetingMonth] = useState(currentMonthValue);
+  const [competitions, setCompetitions] = useState([]);
+  const [selectedCompetitionMonth, setSelectedCompetitionMonth] = useState(currentMonthValue);
   const [memberQuery, setMemberQuery] = useState('');
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [isMembersLoading, setIsMembersLoading] = useState(false);
-  const [isMeetingsLoading, setIsMeetingsLoading] = useState(false);
+  const [isCompetitionsLoading, setIsCompetitionsLoading] = useState(false);
 
   const isAdmin = isClubOperator(selectedClub);
   const sortedMembers = useMemo(() => sortClubMembers(members), [members]);
-  const visibleMeetings = useMemo(
-    () => meetings.filter((meeting) => meeting.startAt?.slice(0, 7) === selectedMeetingMonth),
-    [meetings, selectedMeetingMonth],
+  const visibleCompetitions = useMemo(
+    () => competitions.filter((competition) => competition.startAt?.slice(0, 7) === selectedCompetitionMonth),
+    [competitions, selectedCompetitionMonth],
   );
 
   useEffect(() => {
@@ -53,7 +54,7 @@ function ClubDetailPage({ currentUser }) {
     setError('');
     setSelectedClub(null);
     setMembers([]);
-    setMeetings([]);
+    setCompetitions([]);
 
     getClub(publicId)
       .then((response) => {
@@ -96,17 +97,17 @@ function ClubDetailPage({ currentUser }) {
   }, [currentUser, publicId, memberQuery]);
 
   useEffect(() => {
-    if (!currentUser || !publicId || activeTab !== 'meetings') {
+    if (!currentUser || !publicId || activeTab !== 'competitions') {
       return;
     }
 
-    setIsMeetingsLoading(true);
-    getClubMeetings(publicId)
-      .then((response) => setMeetings(unwrapData(response, [])))
+    setIsCompetitionsLoading(true);
+    getClubCompetitions(publicId)
+      .then((response) => setCompetitions(unwrapData(response, [])))
       .catch((requestError) => {
-        setError(errorMessage(requestError, '모임 목록을 불러오지 못했습니다.'));
+        setError(errorMessage(requestError, '대진표 목록을 불러오지 못했습니다.'));
       })
-      .finally(() => setIsMeetingsLoading(false));
+      .finally(() => setIsCompetitionsLoading(false));
   }, [activeTab, currentUser, publicId]);
 
   if (!currentUser) {
@@ -137,32 +138,39 @@ function ClubDetailPage({ currentUser }) {
             activeTab={activeTab}
             members={members}
             sortedMembers={sortedMembers}
-            meetings={meetings}
-            visibleMeetings={visibleMeetings}
-            selectedMeetingMonth={selectedMeetingMonth}
+            competitions={competitions}
+            visibleCompetitions={visibleCompetitions}
+            selectedCompetitionMonth={selectedCompetitionMonth}
             memberQuery={memberQuery}
             isMembersLoading={isMembersLoading}
-            isMeetingsLoading={isMeetingsLoading}
+            isCompetitionsLoading={isCompetitionsLoading}
             onChangeTab={setActiveTab}
-            onPreviousMeetingMonth={() =>
-              setSelectedMeetingMonth((monthValue) => shiftMonth(monthValue, -1))
+            onPreviousCompetitionMonth={() =>
+              setSelectedCompetitionMonth((monthValue) => shiftMonth(monthValue, -1))
             }
-            onNextMeetingMonth={() =>
-              setSelectedMeetingMonth((monthValue) => shiftMonth(monthValue, 1))
+            onNextCompetitionMonth={() =>
+              setSelectedCompetitionMonth((monthValue) => shiftMonth(monthValue, 1))
             }
             onChangeMemberQuery={setMemberQuery}
             onEditClub={() => navigate(`/clubs/${selectedClub.publicId}/edit`)}
             onOpenDashboard={() =>
               navigate(`/clubs/${selectedClub.publicId}/dashboard`)
             }
-            onAddMeeting={() =>
-              navigate(`/clubs/${selectedClub.publicId}/meetings/new`)
+            onAddCompetition={() =>
+              navigate(`/clubs/${selectedClub.publicId}/competitions/new`)
             }
-            onOpenMeeting={(meeting) =>
+            onDeleteCompetition={async (competition) => {
+              if (!window.confirm(`“${competition.name}” 대진표를 삭제하시겠습니까?`)) return;
+              try {
+                await apiRequestSilent.delete(`/api/competitions/${competition.publicId}`);
+                setCompetitions(rows => rows.filter(row => row.publicId !== competition.publicId));
+              } catch (requestError) {
+                setError(errorMessage(requestError, '대진표를 삭제하지 못했습니다.'));
+              }
+            }}
+            onOpenCompetition={(competition) =>
               navigate(
-                isAdmin
-                  ? `/clubs/${selectedClub.publicId}/meetings/${meeting.publicId}/manage`
-                  : `/meetings/${meeting.publicId}`,
+                `/competitions/${competition.publicId}`,
               )
             }
             onOpenMemberManagement={() =>

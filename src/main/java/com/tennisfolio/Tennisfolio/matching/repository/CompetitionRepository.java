@@ -14,6 +14,8 @@ import java.util.Optional;
 @Repository
 public interface CompetitionRepository extends JpaRepository<Competition, Long> {
 
+    List<Competition> findByClubIdAndDeletedAtIsNullOrderByStartAtDescIdDesc(Long clubId);
+
     Optional<Competition> findByName(String name);
 
     Optional<Competition> findByPublicId(String publicId);
