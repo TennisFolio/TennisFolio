@@ -1,5 +1,6 @@
 # ✅ 1단계: Gradle 빌드
-FROM gradle:8.5-jdk17 AS builder
+# Gradle은 빌드 러너의 아키텍처에서 실행해 ARM64 에뮬레이션을 피한다.
+FROM --platform=$BUILDPLATFORM gradle:8.5-jdk17 AS builder
 WORKDIR /app
 COPY . .
 RUN gradle clean build -x test
