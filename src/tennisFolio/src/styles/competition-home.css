@@ -1,0 +1,178 @@
+.competition-page {
+  width: min(480px, 100%);
+  min-height: 100dvh;
+  margin: 0 auto;
+  padding: 18px 14px 36px;
+  box-sizing: border-box;
+}
+
+.competition-hero {
+  position: relative;
+  margin-bottom: 12px;
+  padding: 18px 18px 16px;
+  overflow: hidden;
+  background: var(--competition-surface);
+  border: 1px solid var(--competition-border);
+  border-radius: 20px;
+}
+
+.competition-hero h1 {
+  margin: 0;
+  color: var(--competition-text-strong);
+  font-size: 30px;
+  font-weight: 900;
+  line-height: 1.2;
+}
+
+.competition-hero p {
+  max-width: 360px;
+  margin: 8px 0 0;
+  color: var(--competition-text-body);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.6;
+}
+
+.competition-hero-points {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  margin-top: 14px;
+}
+
+.competition-hero-points span {
+  display: inline-flex;
+  align-items: center;
+  min-height: 26px;
+  padding: 0 10px;
+  border: 1px solid var(--competition-border-muted);
+  border-radius: 999px;
+  background: var(--competition-surface-soft);
+  color: var(--competition-text-body);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.competition-guide {
+  display: grid;
+  gap: 12px;
+  margin-top: 24px;
+  color: var(--competition-text-body);
+  font-size: 14px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+
+.competition-guide > section,
+.competition-loading {
+  padding: 20px 18px;
+  border: 1px solid var(--competition-border);
+  border-radius: 20px;
+  background: var(--competition-surface);
+}
+
+.competition-guide h2 {
+  margin: 0 0 14px;
+  color: var(--competition-text-strong);
+  font-size: 19px;
+  font-weight: 900;
+  line-height: 1.5;
+}
+
+.competition-guide h3 {
+  margin: 16px 0 4px;
+  color: var(--competition-text-strong);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.competition-guide p {
+  margin: 6px 0 0;
+}
+
+.competition-guide-steps {
+  display: grid;
+  gap: 16px;
+  padding-left: 22px;
+  margin: 0;
+  list-style: decimal;
+}
+
+.competition-guide-steps h3 {
+  margin-top: 0;
+}
+
+.competition-guide-steps li::marker {
+  color: var(--competition-primary);
+  font-weight: 900;
+}
+
+.competition-guide-table-wrap {
+  overflow-x: auto;
+  margin-top: 14px;
+}
+
+.competition-guide table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+  text-align: left;
+}
+
+.competition-guide caption {
+  margin-bottom: 8px;
+  color: var(--competition-text-muted);
+  font-size: 12px;
+  text-align: left;
+}
+
+.competition-guide th,
+.competition-guide td {
+  padding: 10px 6px;
+  border-bottom: 1px solid var(--competition-border);
+}
+
+.competition-guide thead {
+  background: var(--competition-surface-soft);
+  color: var(--competition-text-strong);
+}
+
+.competition-guide details {
+  padding: 12px 0;
+  border-top: 1px solid var(--competition-border);
+}
+
+.competition-guide summary {
+  color: var(--competition-text-strong);
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.competition-hero a {
+  color: var(--competition-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.competition-guide summary:focus-visible,
+.competition-hero a:focus-visible {
+  outline: 2px solid var(--competition-primary);
+  outline-offset: 4px;
+}
+
+.competition-loading {
+  color: var(--competition-text-body);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+@media (max-width: 380px) {
+  .competition-page {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .competition-hero h1 {
+    font-size: 27px;
+  }
+}
