@@ -120,6 +120,61 @@
   gap: 10px;
 }
 
+.club-competition-member-search {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.club-competition-member-search > label {
+  color: var(--competition-text-strong);
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.club-competition-search-controls {
+  position: relative;
+}
+
+.club-competition-selection-toolbar,
+.club-competition-selection-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.club-competition-selection-toolbar {
+  justify-content: space-between;
+  margin-bottom: 12px;
+}
+
+.club-competition-selection-toolbar p,
+.club-competition-search-hint,
+.club-competition-empty {
+  margin: 0;
+  color: var(--competition-text-muted);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.club-competition-search-hint {
+  margin-bottom: 12px;
+}
+
+.club-competition-empty {
+  padding: 16px 0;
+}
+
+.club-competition-selection-warning {
+  padding: 12px;
+  border: 1px solid var(--competition-warning-border);
+  border-radius: 10px;
+  background: var(--competition-warning-bg);
+  color: var(--competition-warning);
+  font-size: 13px;
+}
+
 .club-competition-member-grid label span {
   min-width: 0;
   overflow-wrap: anywhere;
@@ -129,22 +184,43 @@
   font-weight: 800;
 }
 
-.club-competition-roster h3 {
+.club-competition-guest-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   margin: 20px 0 10px;
+  padding-top: 16px;
+  border-top: 1px solid var(--competition-border);
+}
+
+.club-competition-roster .club-competition-guest-heading h3 {
+  margin: 0;
   color: var(--competition-text-strong);
   font-size: 15px;
   font-weight: 800;
 }
 
+.club-competition-guest-heading h3 span {
+  margin-left: 4px;
+  color: var(--competition-text-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.club-competition-guest-hint {
+  margin: 0;
+  color: var(--competition-text-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+
 .club-competition-guest {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-  margin-bottom: 12px;
-  padding: 12px;
-  border: 1px solid var(--competition-border);
-  border-radius: 12px;
-  background: var(--competition-surface-soft);
+  grid-template-columns: minmax(0, 1fr) 70px minmax(100px, 1fr) 30px;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
 }
 
 .club-competition-create button {
@@ -159,9 +235,39 @@
 }
 
 .club-competition-create .club-competition-guest-remove {
-  border-color: var(--competition-danger-border);
+  width: 30px;
+  min-height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--competition-text-muted);
+  font-size: 20px;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.club-competition-create .club-competition-guest-remove:hover:not(:disabled) {
   background: var(--competition-danger-bg);
   color: var(--competition-danger);
+}
+
+.club-competition-create .club-competition-guest-add {
+  min-height: 30px;
+  padding: 4px 9px;
+  border-radius: 6px;
+  background: var(--competition-surface-soft);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.club-competition-create .club-competition-guest input,
+.club-competition-create .club-competition-guest select {
+  min-height: 36px;
+  padding: 6px 8px;
+  border-radius: 7px;
+  font-size: 13px;
 }
 
 .club-competition-selection-count {
@@ -195,7 +301,7 @@
   border-color: var(--competition-primary-disabled);
   background: var(--competition-primary-disabled);
   color: var(--competition-text-muted);
-  cursor: wait;
+  cursor: not-allowed;
 }
 
 .club-competition-create :is(a, button, input, select):focus-visible {
@@ -206,6 +312,152 @@
 .club-competition-loading {
   padding: 20px;
   text-align: center;
+}
+
+.club-competition-search-controls input[type='search'] {
+  min-height: 38px;
+  padding: 8px 42px 8px 12px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+.club-competition-search-controls input::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+
+.club-competition-create .club-competition-search-clear {
+  position: absolute;
+  top: 50%;
+  right: 6px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  min-height: 28px;
+  padding: 0;
+  transform: translateY(-50%);
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--competition-text-muted);
+  font-size: 20px;
+  line-height: 1;
+}
+
+.club-competition-selection-actions button {
+  min-height: 30px;
+  padding: 4px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.club-competition-selection-actions button:hover:not(:disabled),
+.club-competition-search-clear:hover:not(:disabled) {
+  background: var(--competition-surface-soft);
+}
+
+.club-participant-reuse {
+  min-width: 0;
+  padding: 18px;
+}
+
+.club-participant-reuse-heading,
+.club-participant-reuse-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.club-participant-reuse-heading {
+  justify-content: space-between;
+}
+
+.club-participant-reuse-heading h2 {
+  margin: 0;
+  color: var(--competition-text-strong);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.club-participant-reuse-description {
+  margin: 10px 0 0;
+  color: var(--competition-text-muted);
+  font-size: 12px;
+}
+
+.club-participant-reuse-body {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+
+.club-participant-reuse-body p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.club-participant-reuse-source {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.club-participant-reuse-preview {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--competition-border);
+  border-radius: 8px;
+  background: var(--competition-surface-soft);
+}
+
+.club-participant-reuse-preview ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--competition-text-muted);
+  font-size: 12px;
+}
+
+.club-participant-reuse-error {
+  color: var(--competition-danger);
+}
+
+.club-participant-reuse-feedback {
+  margin: 12px 0 0;
+  color: var(--competition-ok);
+  font-size: 13px;
+}
+
+.club-competition-create .club-participant-reuse button {
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.club-competition-create .club-participant-reuse .club-participant-reuse-apply:not(:disabled) {
+  border-color: var(--competition-primary);
+  background: var(--competition-primary);
+  color: var(--competition-text-inverse);
+}
+
+.club-competition-create .club-participant-reuse select {
+  min-height: 38px;
+  font-size: 13px;
+}
+
+@media (max-width: 540px) {
+  .club-competition-guest {
+    grid-template-columns: 70px minmax(0, 1fr) 30px;
+  }
+
+  .club-competition-guest input {
+    grid-column: 1 / -1;
+  }
 }
 
 @media (max-width: 380px) {

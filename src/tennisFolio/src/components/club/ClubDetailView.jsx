@@ -109,10 +109,12 @@ function ClubDetailView({
           )}
           {!isCompetitionsLoading && visibleCompetitions.length > 0 && (
             <div className="club-scroll-list club-competition-list">
-              {visibleCompetitions.map((competition) => <article className="club-row" key={competition.publicId}>
-                <div><strong>{competition.name}</strong><p className="club-row-sub">{competition.startAt?.replace('T', ' ')} · 참가 {(competition.maleCount ?? 0) + (competition.femaleCount ?? 0)}명</p></div>
-                <button className="club-button" type="button" onClick={() => onOpenCompetition(competition)}>대진표 보기</button>
-                {isAdmin && <button className="club-button" type="button" onClick={() => onDeleteCompetition(competition)}>삭제</button>}
+              {visibleCompetitions.map((competition) => <article className="club-row club-competition-summary-row" key={competition.publicId}>
+                <div className="club-competition-summary"><strong className="club-row-title">{competition.name}</strong><p className="club-row-sub">{competition.startAt?.replace('T', ' ')} · 참가 {(competition.maleCount ?? 0) + (competition.femaleCount ?? 0)}명</p></div>
+                <div className="club-competition-row-actions">
+                  <button className="club-button small" type="button" onClick={() => onOpenCompetition(competition)}>대진표 보기</button>
+                  {isAdmin && <button className="club-button small club-competition-delete" type="button" aria-label={`${competition.name} 삭제`} onClick={() => onDeleteCompetition(competition)}>삭제</button>}
+                </div>
               </article>)}
             </div>
           )}

@@ -524,6 +524,60 @@
   min-height: var(--club-competition-row-height);
 }
 
+.club-competition-list .club-competition-summary-row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.club-competition-summary {
+  min-width: 0;
+}
+
+.club-competition-summary .club-row-title {
+  display: block;
+}
+
+.club-competition-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.club-competition-list .club-competition-row-actions .club-button.small {
+  min-width: 0;
+  min-height: 30px;
+  padding: 0 9px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.club-competition-list .club-competition-row-actions .club-button.club-competition-delete {
+  min-width: 0;
+  padding: 0 6px;
+  border-color: transparent;
+  background: transparent;
+  color: var(--competition-text-muted);
+}
+
+.club-competition-list .club-competition-row-actions .club-button.club-competition-delete:hover {
+  border-color: var(--competition-danger-border);
+  background: var(--competition-danger-bg);
+  color: var(--competition-danger);
+}
+
+@media (max-width: 480px) {
+  .club-competition-list .club-competition-summary-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .club-competition-row-actions {
+    justify-content: flex-end;
+  }
+}
+
 .club-member-compact-list {
   --club-member-row-height: 54px;
   max-height: calc((var(--club-member-row-height) * 5) + 1px);

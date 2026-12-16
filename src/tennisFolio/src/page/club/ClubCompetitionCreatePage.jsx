@@ -5,6 +5,9 @@ import { apiRequestSilent } from '../../utils/apiClient';
 import { unwrapData, errorMessage } from './clubPageUtils';
 import ClubAuthRequired from './ClubAuthRequired';
 import ClubParticipantSelector from '../../components/competition/ClubParticipantSelector';
+import PreviousCompetitionParticipantsPanel from '../../components/competition/club-create/PreviousCompetitionParticipantsPanel';
+import useClubCompetitionParticipantReuse from '../../hooks/useClubCompetitionParticipantReuse';
+import { MAX_COMPETITION_PARTICIPANTS, filterMembersByName, selectMemberIds, deselectMemberIds } from '../../components/competition/club-create/participantSelectionUtils';
 import '../Competition.css';
 import './ClubCompetitionCreatePage.css';
 
@@ -15,16 +18,31 @@ const initialDate = () => {
 
 export default function ClubCompetitionCreatePage({ currentUser }) {
   const { clubPublicId } = useParams();
+  return <ClubCompetitionCreateForm key={`${clubPublicId}:${currentUser?.userId ?? 'guest'}`} currentUser={currentUser} />;
+}
+
+function ClubCompetitionCreateForm({ currentUser }) {
+  const { clubPublicId } = useParams();
   const navigate = useNavigate();
   const [club, setClub] = useState(null);
   const [members, setMembers] = useState([]);
   const [selected, setSelected] = useState([]);
+  const [memberKeyword, setMemberKeyword] = useState('');
   const [guests, setGuests] = useState([]);
   const [form, setForm] = useState({ competitionName: '클럽 대진표', startAt: initialDate(), courtCount: 1, totalGames: 6, sameGenderDoublesOnly: false, skillBalancedSchedule: false });
   const [error, setError] = useState('');
   const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const reuse = useClubCompetitionParticipantReuse({
+    clubPublicId,
+    guestCount: guests.length,
+    onApply: (currentMembers, memberIds) => {
+      setMembers(currentMembers);
+      setSelected(memberIds);
+      setError('');
+    },
+  });
   useEffect(() => {
     if (!currentUser) return;
     let cancelled = false;
@@ -40,15 +58,17 @@ export default function ClubCompetitionCreatePage({ currentUser }) {
     return () => { cancelled = true; };
   }, [clubPublicId, currentUser]);
 
+  const visibleMembers = filterMembersByName(members, memberKeyword);
+  const visibleMemberIds = visibleMembers.map(member => member.id);
   const change = (name, value) => setForm(previous => ({ ...previous, [name]: value }));
   const submit = async event => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || reuse.applying) return;
     const participants = [
       ...selected.map(clubMemberId => ({ clubMemberId })),
       ...guests.map(({ playerName, gender, skillTierId }) => ({ playerName: playerName.trim(), gender, skillTierId: skillTierId ? Number(skillTierId) : null })),
     ];
-    if (participants.length < Number(form.courtCount) * 4 || participants.length > 40) {
+    if (participants.length < Number(form.courtCount) * 4 || participants.length > MAX_COMPETITION_PARTICIPANTS) {
       setError('참가자는 코트당 4명 이상, 전체 40명 이하로 선택해 주세요.'); return;
     }
     setBusy(true); setError('');
@@ -82,13 +102,17 @@ export default function ClubCompetitionCreatePage({ currentUser }) {
           <label className="club-competition-option"><input type="checkbox" checked={form.skillBalancedSchedule} onChange={e => change('skillBalancedSchedule', e.target.checked)} /><span>실력 기반 대진<small>모든 참가자의 실력 등급이 필요해요.</small></span></label>
         </div>
       </section>
+      <PreviousCompetitionParticipantsPanel reuse={reuse} selectedCount={selected.length} guestCount={guests.length} busy={busy} />
       <ClubParticipantSelector members={members} selected={selected} onToggle={id => setSelected(ids => ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id])}
+        visibleMembers={visibleMembers} keyword={memberKeyword} onKeywordChange={setMemberKeyword} busy={busy || reuse.applying}
+        onSelectVisible={() => setSelected(ids => selectMemberIds(ids, visibleMemberIds))}
+        onDeselectVisible={() => setSelected(ids => deselectMemberIds(ids, visibleMemberIds))}
         guests={guests} skillTiers={club.skillTiers ?? []}
         onAddGuest={() => setGuests(rows => [...rows, { key: crypto.randomUUID(), playerName: '', gender: 'MALE', skillTierId: '' }])}
         onRemoveGuest={key => setGuests(rows => rows.filter(row => row.key !== key))}
         onGuestChange={(key, name, value) => setGuests(rows => rows.map(row => row.key === key ? { ...row, [name]: value } : row))} />
       {error && <p id="club-competition-submit-error" className="competition-message error" role="alert">{error}</p>}
-      <button className="club-competition-submit" type="submit" disabled={busy} aria-describedby={error ? 'club-competition-submit-error' : undefined}>{busy ? '생성 중…' : '대진표 생성'}</button>
+      <button className="club-competition-submit" type="submit" disabled={busy || reuse.applying} aria-describedby={error ? 'club-competition-submit-error' : undefined}>{busy ? '생성 중…' : '대진표 생성'}</button>
     </form>}
   </main>;
 }
