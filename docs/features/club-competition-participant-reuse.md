@@ -3,7 +3,7 @@
 ## 1. Goal
 
 로그인한 클럽 운영진이 회원을 검색·일괄 선택하고, 이전 대진표의 회원 명단을 불러와 새 Competition을 만든다.
-기존 게스트 입력과 생성 규칙을 재사용한다. Plan 1 선택 UI를 구현했으며, 이전 명단 API/화면은 계획 상태다.
+기존 게스트 입력과 생성 규칙을 재사용한다. Plan 1~3과 최근 10개 페이지 조회를 구현했고 관련 백엔드 테스트 29개·프론트 빌드가 통과했다. 브라우저 동작/시각 검증은 대기다.
 
 ## 2. 현재 구현 확인
 
@@ -39,8 +39,9 @@ BE `club/service/ClubQueryService.java`, `club/service/ClubCompetitionQueryServi
 
 ### 이전 대진표 회원 불러오기 — 권장 초안 정책
 
-- 사용자가 `이전 명단 불러오기`를 누르면 기존 클럽 대진표 목록을 조회한다. 숨은 자동 선택은 하지 않는다.
-- 같은 클럽의 삭제되지 않은 FIXED_SCHEDULE만 후보로 표시한다. 이름·운영일·인원을 표시하고 기존 운영일 내림차순/ID 내림차순을 유지한다.
+- 사용자가 `이전 명단 불러오기`를 누르면 전용 후보 목록 API의 첫 페이지를 조회한다. 숨은 자동 선택은 하지 않는다.
+- 같은 클럽의 삭제되지 않은 FIXED_SCHEDULE만 서버에서 생성일 내림차순/ID 내림차순으로 10개씩 조회한다. 이름·운영일·인원을 표시한다. 일반 클럽 목록의 운영일/월별 표시는 유지한다.
+- 후보가 더 있으면 `이전 대진표 더 보기`로 다음 10개를 추가한다. 원본 선택·미리보기·회원/게스트 입력을 유지하고 중복 클릭을 차단한다. 추가 조회 실패 시 기존 후보를 유지하며 같은 페이지를 재시도한다. 재개방 시 첫 페이지부터 조회한다.
 - 여기서 이전은 **이미 생성된 대진표**를 뜻한다. 미래 운영일의 대진표도 선택 가능하며 실제 개최·출석 이력으로 표현하지 않는다.
 - 사용자가 원본을 선택하면 재사용 가능한 회원 수와 제외 내역을 미리 본다. `회원 선택 교체`를 눌러야 현재 회원 선택을 교체한다.
 - 원본의 검증된(`registrationVerified=true`) ACTIVE Entry 중 현재 같은 클럽의 ACTIVE 회원 ID만 중복 제거해 가져온다.
@@ -58,7 +59,9 @@ BE `club/service/ClubQueryService.java`, `club/service/ClubCompetitionQueryServi
 
 ### 책임과 API 계약
 
-- 기존 `GET /api/clubs/{clubPublicId}/members`, `GET /api/clubs/{clubPublicId}/competitions`를 재사용한다.
+- 활성 회원은 기존 `GET /api/clubs/{clubPublicId}/members`를 재사용한다. 일반 클럽 목록용 `GET /api/clubs/{clubPublicId}/competitions`는 변경하지 않는다.
+- 후보 목록은 신규 `GET /api/clubs/{clubPublicId}/competitions/reuse-candidates?page=0`을 사용한다. 응답은 `ResponseDTO` 안의 `competitions`, `hasNext`, `page`다. 페이지는 0부터, 크기는 서버에서 10으로 고정한다. 음수 페이지는 400, 권한은 기존 운영진 조회와 동일하다.
+- Repository는 `Slice<Competition>`과 `PageRequest`로 다음 페이지 존재를 확인한다. 전체 건수 조회나 전체 대진표 로딩을 하지 않는다. 페이지 사이 데이터 추가/삭제에 따른 목록 변화는 허용하며 FE는 publicId 중복을 제거한다.
 - 신규 `GET /api/clubs/{clubPublicId}/competitions/{competitionPublicId}/reusable-participants`는 `ResponseDTO`로 감싼 조회 응답을 반환한다.
 - 응답: `competitionPublicId`, `memberIds`(중복 없는 현재 활성 회원 ID), `excludedCounts`(`unverified`, `inactiveEntry`, `guest`, `unavailableMember`). 제외 분류는 나열한 순서로 상호 배타적으로 적용한다.
 - `memberIds`는 원본 Entry ID 오름차순의 첫 등장 순서를 유지한다. 적용 가능 수는 배열 길이로 계산하며 회원 개인정보·토큰·점수는 응답하지 않는다.
@@ -92,13 +95,13 @@ Java 경로 접두사는 `src/main/java/com/tennisfolio/Tennisfolio/`, FE는 `sr
 - [x] Plan 1 `feat: improve club participant selection` — 구현 완료, 실행/시각 검증 대기
   - 구현: FE `components/competition/ClubParticipantSelector.jsx`, `page/club/ClubCompetitionCreatePage.jsx`와 CSS, 신규 `components/competition/club-create/participantSelectionUtils.js`; 검색·결과 선택/해제·초과 안내.
   - 검증: 검색 밖 선택/게스트 보존, 중복 선택 방지, 0건, 40명 경계, 2코트 7/8명 생성 검사와 모바일/데스크톱 수동 확인. FE 테스트 코드/테스트·빌드는 요청 시에만 수행한다.
-- [ ] Plan 2 `feat: query reusable club competition participants`
+- [x] Plan 2 `feat: query reusable club competition participants` — 구현 완료, 관련 백엔드 테스트 통과
   - 구현: BE `club/api/ClubCompetitionController.java`, `club/service/ClubCompetitionQueryService.java`, 신규 `club/dto/ClubReusableParticipantsResponse.java`의 운영진 전용 조회.
   - 테스트: `src/test/java/com/tennisfolio/Tennisfolio/` 아래 신규 `club/service/ClubCompetitionQueryServiceTest.java`와 기존 `club/api/ClubCompetitionRoutesTest.java`에서 권한·타 클럽/삭제/비고정 원본·ID 중복·게스트/미검증/비활성 제외·이름 변경 후 ID 유지·빈 결과 200을 검증한다.
   - 검증 명령(실행 허용 시): `rtk .\gradlew.bat test --tests com.tennisfolio.Tennisfolio.club.service.ClubCompetitionQueryServiceTest --tests com.tennisfolio.Tennisfolio.club.api.ClubCompetitionRoutesTest`; 기대: 관련 테스트 통과.
-- [ ] Plan 3 `feat: integrate previous club participant selection`
+- [x] Plan 3 `feat: integrate previous club participant selection` — 구현·정적 검사 완료, 실행/시각 검증 대기
   - 구현: FE `utils/clubApi.js`, 신규 패널·hook, 생성 페이지의 미리보기·선택 교체 연동.
-  - 검증: 원본 변경 응답 경쟁·재조회 실패·입력 보존·게스트 유지·40명 초과·명단 적용 후 생성까지 수동 확인. FE 테스트/빌드는 별도 허용 시 수행한다.
+  - 검증: 원본 변경 응답 경쟁·재조회 실패·입력 보존·게스트 유지·40명 초과·명단 적용 후 생성, 10개 단위 추가·재시도·선택 유지·닫기 후 응답 무시를 수동 확인. FE 테스트/빌드는 별도 허용 시 수행한다.
 
 ## 6. Development Validation / 7. Final QA
 
@@ -111,12 +114,15 @@ Java 경로 접두사는 `src/main/java/com/tennisfolio/Tennisfolio/`, FE는 `sr
 - 2026-12-16: 사용자 요청에 따라 기존 3·4·5번 구현 수준을 확인하고 1·2번 중심 설계/plan 초안 작성.
 - Plan 1 후속 UI 조정: 사용자 요청에 따라 검색어 지우기를 입력창 내부 × 버튼으로, 선택/해제를 높이 30px 보조 버튼으로 축소했다. 클럽 대진표 목록도 보기/삭제를 작은 우측 작업 영역으로 묶고 삭제 강조를 줄였다. 모바일에서는 작업 영역만 오른쪽 정렬된 다음 줄로 배치한다. 화면 검증은 대기 상태다.
 - 게스트 UI 후속 조정: 제목 옆 작은 추가 버튼과 인원 표시, 데스크톱 한 줄 입력, 모바일 이름/나머지 항목 두 줄 배치로 통일했다. 입력 높이 36px, 삭제는 작은 × 버튼이며 기존 입력·삭제 동작은 유지한다. 실행/시각 검증은 대기다.
-- 상태 / 현재 phase: `VERIFY` / Plan 1 구현 완료, 실행/시각 검증 대기. 사용자 “브랜치 새로 따서 plan1부터 개발해보자”가 Plan 1 구현 승인 근거다. Plan 2·3은 아직 구현하지 않는다.
-- 작업 기준: 신규 `feat/club-participant-selection`, 기준 HEAD `45bee06`. 기존 `.gitignore` 수정과 무관한 미추적 파일은 보존했다.
-- 검증 권한: 구현·정적 검토와 사용자 “없으면 커밋 ㄱㄱ”에 따른 커밋 준비. 빌드·FE 테스트 요청 없음. 실제 커밋은 AGENTS에 따라 staged 목록·검증·메시지 제시 후 확인받는다.
-- 완료 / 남은 작업: Plan 1 검색·검색 결과 일괄 선택/해제·검색 밖 선택/게스트 보존·0건 구분·총원/40명 초과 안내 구현. 순수 선택 함수를 별도 유틸로 분리했고 생성 처리 중 선택/게스트 컨트롤을 비활성화한다. 실행/시각 검증 및 Plan 2·3은 남았다.
+- 상태 / 현재 phase: `VERIFY` / Plan 1~3 및 페이지 조회 구현, 백엔드 29개 테스트·프론트 빌드·변경 FE ESLint 통과. 브라우저 화면/동작은 미검증이다. Plan 1만 `1cc744e`로 커밋됐다.
+- 작업 기준: `feat/club-participant-selection`, 기준 HEAD `1cc744e`. 기존 `.gitignore` 수정과 무관한 미추적 파일은 보존했다.
+- 검증 권한: 사용자 “커밋하고 푸시해도 되는지 확인해줘”에 따라 관련 백엔드 테스트 3개 클래스와 프론트 빌드·정적 검사를 실행했다. 실제 커밋/push는 실행하지 않았다. FE 테스트 코드는 작성하지 않았다.
+- 완료 / 남은 작업: 구현 및 백엔드·빌드 검증 완료. 사용자 “커밋해줘 일단”에 따라 Plan 2·3과 최근 10개 조회의 최신 관련 파일 전체를 커밋 대상으로 정리한다. 브라우저 동작/시각 검증은 남았다.
 - 미해결 판단: 차단 사항 없음. 검색 결과 단위 일괄 선택, 기존 선택 교체, 과거 게스트 미복사는 권장 초안 정책으로 검토 가능하다.
-- 다음 행동: Plan 1의 모바일/데스크톱 화면·사용 흐름을 수동 검증한다. 이후 사용자 요청에 따라 Plan 2 조회 API를 진행한다.
+- 다음 행동: 최신 staged 목록·결과·메시지를 제시해 최종 확인받은 뒤 커밋한다. 기존 무관 파일은 제외하며 push하지 않는다. 원격 fetch는 접근 제한 후 사용자 중단으로 최신 원격 비교를 완료하지 못했다.
+- 사용자 추가 요구 “해당 클럽에 대한 대진표만”: 현재 클럽 경로로 목록을 요청하고 Repository에서 해당 `clubId` 및 미삭제 조건으로 조회함을 재확인했다. 참가자 조회도 원본 `clubId` 불일치 시 404로 차단한다. 화면 문구도 “이 클럽의 대진표”로 명시했다.
+- 사용자 “최근 10개 + 더 보기 ㄱㄱ”에 따라 전용 후보 목록 API/페이지 DTO/Repository Slice와 FE 10개씩 추가를 구현했다. 목록 요청과 참가자 미리보기 요청의 버전을 분리해 더 보기가 선택 상태를 무효화하지 않는다. 기존 Plan 2 스테이징 내용은 이번 후속 변경으로 갱신하지 않았다.
+- 실행한 백엔드 검증: `rtk .\gradlew.bat test --tests com.tennisfolio.Tennisfolio.club.service.ClubCompetitionQueryServiceTest --tests com.tennisfolio.Tennisfolio.club.api.ClubCompetitionRoutesTest --tests com.tennisfolio.Tennisfolio.matching.repository.CompetitionReuseCandidatesRepositoryTest`. 생성일·ID 정렬, 클럽/삭제/모드 필터, 10/2 페이지, 빈 목록, 권한·음수 페이지 포함 29개 통과.
 
 ## Verification Log
 
@@ -128,4 +134,12 @@ Java 경로 접두사는 `src/main/java/com/tennisfolio/Tennisfolio/`, FE는 `sr
 | 후속 UI 포함 구문 | Babel parser로 JS/JSX 4개, PostCSS로 CSS 2개 재파싱 | PASS |
 | Plan 1 변경/연결 | `rtk git diff --check`, 선택 컴포넌트 사용처·import·테마 변수 정적 확인 | PASS |
 | 앱 동작·모바일/데스크톱 화면 | 브라우저 수동 확인 및 스크린샷 확인 미실행 | SKIPPED; 시각 검증 대기 |
-| 빌드·테스트 | 저장소 실행 규칙에 따라 미실행. FE 테스트 코드 추가 없음 | SKIPPED |
+| 프론트 테스트 | 명시적 실행 요청 없음. 테스트 코드 추가 없음 | SKIPPED |
+| Plan 2 정적 검토 | 권한 선확인, 삭제/타 클럽/비고정 원본 차단, 일괄 활성 회원 조회, ID 순서·중복·제외 우선순위 및 생성자 호출부 확인 | PASS(정적 확인만) |
+| Plan 2 서비스/MVC 테스트 | 위 Gradle 명령의 두 클래스, XML 결과 확인 | PASS; 서비스 13개·MVC 14개, 실패/오류/skip 0 |
+| Plan 3 JS/JSX·CSS | Babel parser로 JS/JSX 5개, PostCSS로 CSS 1개 파싱 | PASS |
+| Plan 3 정적 규칙 | 설치된 ESLint로 hook·패널·유틸·생성 페이지·clubApi 검사 | PASS |
+| Plan 3 경쟁/보존 정적 검토 | 요청 버전으로 오래된 응답 무시, 클럽/계정 변경 시 폼 초기화, 최신 원본·회원 재조회 후 교체, 실패/취소 시 입력 보존 | PASS(실행 검증 아님) |
+| 최근 10개 + 더 보기 | 변경 hook·패널·clubApi ESLint, diff 검사, 위 Gradle 명령의 Repository 테스트 | PASS; Repository 2개, 실패/오류/skip 0 |
+| 최신 프론트 빌드 | `rtk npm run build` | PASS; 최초 sandbox 디렉터리 접근 오류 후 허용된 재실행 성공. 대형 chunk/lottie eval 경고 존재 |
+| 최신 프론트 정적 검사 | 변경 hook·패널·선택 유틸·생성 페이지·clubApi ESLint | PASS |

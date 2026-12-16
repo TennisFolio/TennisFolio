@@ -85,3 +85,9 @@ export const deleteClubMember = (publicId, memberId) =>
 
 export const getClubCompetitions = (publicId) =>
   apiRequestSilent.get(`/api/clubs/${publicId}/competitions`);
+
+export const getClubReusableParticipants = (clubPublicId, competitionPublicId) =>
+  apiRequestSilent.get(`/api/clubs/${clubPublicId}/competitions/${competitionPublicId}/reusable-participants`);
+
+export const getClubReuseCandidates = (clubPublicId, page = 0) =>
+  apiRequestSilent.get(`/api/clubs/${clubPublicId}/competitions/reuse-candidates`, { page });

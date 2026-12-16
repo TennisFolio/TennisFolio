@@ -13,3 +13,8 @@ export function deselectMemberIds(selected, memberIds) {
   const removedIds = new Set(memberIds);
   return selected.filter(id => !removedIds.has(id));
 }
+
+export function normalizeActiveMemberIds(memberIds, members) {
+  const activeIds = new Set(members.map(member => member.id));
+  return [...new Set(memberIds)].filter(id => activeIds.has(id));
+}

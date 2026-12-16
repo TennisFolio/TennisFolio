@@ -356,6 +356,100 @@
   background: var(--competition-surface-soft);
 }
 
+.club-participant-reuse {
+  min-width: 0;
+  padding: 18px;
+}
+
+.club-participant-reuse-heading,
+.club-participant-reuse-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.club-participant-reuse-heading {
+  justify-content: space-between;
+}
+
+.club-participant-reuse-heading h2 {
+  margin: 0;
+  color: var(--competition-text-strong);
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.club-participant-reuse-description {
+  margin: 10px 0 0;
+  color: var(--competition-text-muted);
+  font-size: 12px;
+}
+
+.club-participant-reuse-body {
+  display: grid;
+  gap: 12px;
+  margin-top: 14px;
+  font-size: 13px;
+}
+
+.club-participant-reuse-body p {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.club-participant-reuse-source {
+  display: grid;
+  min-width: 0;
+  gap: 6px;
+  font-weight: 600;
+}
+
+.club-participant-reuse-preview {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border: 1px solid var(--competition-border);
+  border-radius: 8px;
+  background: var(--competition-surface-soft);
+}
+
+.club-participant-reuse-preview ul {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--competition-text-muted);
+  font-size: 12px;
+}
+
+.club-participant-reuse-error {
+  color: var(--competition-danger);
+}
+
+.club-participant-reuse-feedback {
+  margin: 12px 0 0;
+  color: var(--competition-ok);
+  font-size: 13px;
+}
+
+.club-competition-create .club-participant-reuse button {
+  min-height: 32px;
+  padding: 5px 10px;
+  border-radius: 6px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.club-competition-create .club-participant-reuse .club-participant-reuse-apply:not(:disabled) {
+  border-color: var(--competition-primary);
+  background: var(--competition-primary);
+  color: var(--competition-text-inverse);
+}
+
+.club-competition-create .club-participant-reuse select {
+  min-height: 38px;
+  font-size: 13px;
+}
+
 @media (max-width: 540px) {
   .club-competition-guest {
     grid-template-columns: 70px minmax(0, 1fr) 30px;

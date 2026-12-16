@@ -5,6 +5,8 @@ import { apiRequestSilent } from '../../utils/apiClient';
 import { unwrapData, errorMessage } from './clubPageUtils';
 import ClubAuthRequired from './ClubAuthRequired';
 import ClubParticipantSelector from '../../components/competition/ClubParticipantSelector';
+import PreviousCompetitionParticipantsPanel from '../../components/competition/club-create/PreviousCompetitionParticipantsPanel';
+import useClubCompetitionParticipantReuse from '../../hooks/useClubCompetitionParticipantReuse';
 import { MAX_COMPETITION_PARTICIPANTS, filterMembersByName, selectMemberIds, deselectMemberIds } from '../../components/competition/club-create/participantSelectionUtils';
 import '../Competition.css';
 import './ClubCompetitionCreatePage.css';
@@ -15,6 +17,11 @@ const initialDate = () => {
 };
 
 export default function ClubCompetitionCreatePage({ currentUser }) {
+  const { clubPublicId } = useParams();
+  return <ClubCompetitionCreateForm key={`${clubPublicId}:${currentUser?.userId ?? 'guest'}`} currentUser={currentUser} />;
+}
+
+function ClubCompetitionCreateForm({ currentUser }) {
   const { clubPublicId } = useParams();
   const navigate = useNavigate();
   const [club, setClub] = useState(null);
@@ -27,6 +34,15 @@ export default function ClubCompetitionCreatePage({ currentUser }) {
   const [loadError, setLoadError] = useState('');
   const [busy, setBusy] = useState(false);
   const [loading, setLoading] = useState(true);
+  const reuse = useClubCompetitionParticipantReuse({
+    clubPublicId,
+    guestCount: guests.length,
+    onApply: (currentMembers, memberIds) => {
+      setMembers(currentMembers);
+      setSelected(memberIds);
+      setError('');
+    },
+  });
   useEffect(() => {
     if (!currentUser) return;
     let cancelled = false;
@@ -47,7 +63,7 @@ export default function ClubCompetitionCreatePage({ currentUser }) {
   const change = (name, value) => setForm(previous => ({ ...previous, [name]: value }));
   const submit = async event => {
     event.preventDefault();
-    if (busy) return;
+    if (busy || reuse.applying) return;
     const participants = [
       ...selected.map(clubMemberId => ({ clubMemberId })),
       ...guests.map(({ playerName, gender, skillTierId }) => ({ playerName: playerName.trim(), gender, skillTierId: skillTierId ? Number(skillTierId) : null })),
@@ -86,8 +102,9 @@ export default function ClubCompetitionCreatePage({ currentUser }) {
           <label className="club-competition-option"><input type="checkbox" checked={form.skillBalancedSchedule} onChange={e => change('skillBalancedSchedule', e.target.checked)} /><span>실력 기반 대진<small>모든 참가자의 실력 등급이 필요해요.</small></span></label>
         </div>
       </section>
+      <PreviousCompetitionParticipantsPanel reuse={reuse} selectedCount={selected.length} guestCount={guests.length} busy={busy} />
       <ClubParticipantSelector members={members} selected={selected} onToggle={id => setSelected(ids => ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id])}
-        visibleMembers={visibleMembers} keyword={memberKeyword} onKeywordChange={setMemberKeyword} busy={busy}
+        visibleMembers={visibleMembers} keyword={memberKeyword} onKeywordChange={setMemberKeyword} busy={busy || reuse.applying}
         onSelectVisible={() => setSelected(ids => selectMemberIds(ids, visibleMemberIds))}
         onDeselectVisible={() => setSelected(ids => deselectMemberIds(ids, visibleMemberIds))}
         guests={guests} skillTiers={club.skillTiers ?? []}
@@ -95,7 +112,7 @@ export default function ClubCompetitionCreatePage({ currentUser }) {
         onRemoveGuest={key => setGuests(rows => rows.filter(row => row.key !== key))}
         onGuestChange={(key, name, value) => setGuests(rows => rows.map(row => row.key === key ? { ...row, [name]: value } : row))} />
       {error && <p id="club-competition-submit-error" className="competition-message error" role="alert">{error}</p>}
-      <button className="club-competition-submit" type="submit" disabled={busy} aria-describedby={error ? 'club-competition-submit-error' : undefined}>{busy ? '생성 중…' : '대진표 생성'}</button>
+      <button className="club-competition-submit" type="submit" disabled={busy || reuse.applying} aria-describedby={error ? 'club-competition-submit-error' : undefined}>{busy ? '생성 중…' : '대진표 생성'}</button>
     </form>}
   </main>;
 }
