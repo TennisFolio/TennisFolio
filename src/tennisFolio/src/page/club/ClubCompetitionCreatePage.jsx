@@ -5,6 +5,7 @@ import { apiRequestSilent } from '../../utils/apiClient';
 import { unwrapData, errorMessage } from './clubPageUtils';
 import ClubAuthRequired from './ClubAuthRequired';
 import ClubParticipantSelector from '../../components/competition/ClubParticipantSelector';
+import { MAX_COMPETITION_PARTICIPANTS, filterMembersByName, selectMemberIds, deselectMemberIds } from '../../components/competition/club-create/participantSelectionUtils';
 import '../Competition.css';
 import './ClubCompetitionCreatePage.css';
 
@@ -19,6 +20,7 @@ export default function ClubCompetitionCreatePage({ currentUser }) {
   const [club, setClub] = useState(null);
   const [members, setMembers] = useState([]);
   const [selected, setSelected] = useState([]);
+  const [memberKeyword, setMemberKeyword] = useState('');
   const [guests, setGuests] = useState([]);
   const [form, setForm] = useState({ competitionName: '클럽 대진표', startAt: initialDate(), courtCount: 1, totalGames: 6, sameGenderDoublesOnly: false, skillBalancedSchedule: false });
   const [error, setError] = useState('');
@@ -40,6 +42,8 @@ export default function ClubCompetitionCreatePage({ currentUser }) {
     return () => { cancelled = true; };
   }, [clubPublicId, currentUser]);
 
+  const visibleMembers = filterMembersByName(members, memberKeyword);
+  const visibleMemberIds = visibleMembers.map(member => member.id);
   const change = (name, value) => setForm(previous => ({ ...previous, [name]: value }));
   const submit = async event => {
     event.preventDefault();
@@ -48,7 +52,7 @@ export default function ClubCompetitionCreatePage({ currentUser }) {
       ...selected.map(clubMemberId => ({ clubMemberId })),
       ...guests.map(({ playerName, gender, skillTierId }) => ({ playerName: playerName.trim(), gender, skillTierId: skillTierId ? Number(skillTierId) : null })),
     ];
-    if (participants.length < Number(form.courtCount) * 4 || participants.length > 40) {
+    if (participants.length < Number(form.courtCount) * 4 || participants.length > MAX_COMPETITION_PARTICIPANTS) {
       setError('참가자는 코트당 4명 이상, 전체 40명 이하로 선택해 주세요.'); return;
     }
     setBusy(true); setError('');
@@ -83,6 +87,9 @@ export default function ClubCompetitionCreatePage({ currentUser }) {
         </div>
       </section>
       <ClubParticipantSelector members={members} selected={selected} onToggle={id => setSelected(ids => ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id])}
+        visibleMembers={visibleMembers} keyword={memberKeyword} onKeywordChange={setMemberKeyword} busy={busy}
+        onSelectVisible={() => setSelected(ids => selectMemberIds(ids, visibleMemberIds))}
+        onDeselectVisible={() => setSelected(ids => deselectMemberIds(ids, visibleMemberIds))}
         guests={guests} skillTiers={club.skillTiers ?? []}
         onAddGuest={() => setGuests(rows => [...rows, { key: crypto.randomUUID(), playerName: '', gender: 'MALE', skillTierId: '' }])}
         onRemoveGuest={key => setGuests(rows => rows.filter(row => row.key !== key))}
