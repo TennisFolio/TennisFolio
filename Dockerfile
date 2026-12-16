@@ -7,7 +7,7 @@ RUN gradle clean build -x test
 
 # ✅ 2단계: 실제 실행
 FROM eclipse-temurin:17-jdk-jammy
-RUN apt-get update && apt-get install -y tzdata
+# Temurin 이미지에 포함된 tzdata를 사용해 불필요한 패키지 설치를 피한다.
 ENV TZ=Asia/Seoul
 RUN ln -sf /usr/share/zoneinfo/Asia/Seoul /etc/localtime && \
     echo "Asia/Seoul" > /etc/timezone
