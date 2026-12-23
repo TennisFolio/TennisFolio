@@ -1,0 +1,40 @@
+.profile-name-edit-form {
+  display: grid;
+  gap: 12px;
+}
+
+.profile-name-edit-hint {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 6px 12px;
+  color: var(--competition-text-muted);
+  font-size: 13px;
+}
+
+.profile-name-edit-error {
+  margin: 0;
+  color: var(--competition-danger);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.profile-name-edit-error:empty {
+  display: none;
+}
+
+.profile-name-edit-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: stretch;
+  gap: 10px;
+}
+
+.profile-name-edit-actions .account-logout-button {
+  height: 48px;
+}
+
+.profile-name-edit-form input:disabled,
+.profile-name-edit-actions button:disabled {
+  cursor: not-allowed;
+}

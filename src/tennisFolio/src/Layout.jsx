@@ -5,6 +5,7 @@ import logo from './assets/tennisFolio_logo.png';
 import Footer from './Footer.jsx';
 import LoadingMask from './components/common/LoadingMask.jsx';
 import PlayerDetailModal from './components/common/PlayerDetailModal.jsx';
+import ProfileNameEditForm from './components/auth/ProfileNameEditForm.jsx';
 import { default_oauth_provider } from './constants/urls.js';
 import { clearCompetitionAdminToken } from './utils/competitionEditToken';
 import { loginWithProvider, logout } from './utils/authApi';
@@ -24,11 +25,14 @@ function getProfileInitial(user) {
   return name.slice(0, 1).toUpperCase();
 }
 
-function Layout({ children, currentUser, onLogout }) {
+function Layout({ children, currentUser, onLogout, onProfileSubmit }) {
   const navigate = useNavigate();
   const location = useLocation();
   const isClubDashboard = /^\/clubs\/[^/]+\/dashboard(?:\/|$)/.test(location.pathname);
   const [sheetMode, setSheetMode] = useState(null);
+  const [isProfileSaving, setIsProfileSaving] = useState(false);
+  const profileSavingRef = useRef(false);
+  const profileButtonRef = useRef(null);
   const [isManageMenuOpen, setIsManageMenuOpen] = useState(false);
   const sheetRef = useRef(null);
   const manageMenuRef = useRef(null);
@@ -43,7 +47,11 @@ function Layout({ children, currentUser, onLogout }) {
         setIsManageMenuOpen(false);
       }
 
-      if (sheetRef.current && !sheetRef.current.contains(event.target)) {
+      if (
+        !profileSavingRef.current &&
+        sheetRef.current &&
+        !sheetRef.current.contains(event.target)
+      ) {
         setSheetMode(null);
       }
     };
@@ -101,7 +109,67 @@ function Layout({ children, currentUser, onLogout }) {
     }
   };
 
-  const closeSheet = () => setSheetMode(null);
+  const closeSheet = () => {
+    if (profileSavingRef.current) {
+      return;
+    }
+    setSheetMode(null);
+    profileButtonRef.current?.focus();
+  };
+
+  const handleProfileNameSubmit = async (nickName) => {
+    if (profileSavingRef.current) {
+      return;
+    }
+    profileSavingRef.current = true;
+    setIsProfileSaving(true);
+    try {
+      await onProfileSubmit({ nickName, gender: currentUser.gender });
+      setSheetMode('account');
+    } finally {
+      profileSavingRef.current = false;
+      setIsProfileSaving(false);
+    }
+  };
+
+  const handleSheetKeyDown = (event) => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeSheet();
+    }
+    if (event.key !== 'Tab') {
+      return;
+    }
+    const controls = sheetRef.current.querySelectorAll(
+      'button:not(:disabled), input:not(:disabled), [tabindex="0"]'
+    );
+    if (!controls.length) {
+      event.preventDefault();
+      return;
+    }
+    const first = controls[0];
+    const last = controls[controls.length - 1];
+    if (document.activeElement === sheetRef.current) {
+      event.preventDefault();
+      (event.shiftKey ? last : first).focus();
+    } else if (event.shiftKey && document.activeElement === first) {
+      event.preventDefault();
+      last.focus();
+    } else if (!event.shiftKey && document.activeElement === last) {
+      event.preventDefault();
+      first.focus();
+    }
+  };
+
+  useEffect(() => {
+    if (isProfileSaving) {
+      sheetRef.current?.focus();
+    } else if (sheetMode === 'account') {
+      sheetRef.current?.querySelector('button')?.focus();
+    } else if (sheetMode === 'edit-name') {
+      sheetRef.current?.querySelector('input')?.focus();
+    }
+  }, [sheetMode, isProfileSaving]);
 
   const closeManageSurfaces = () => {
     setIsManageMenuOpen(false);
@@ -179,6 +247,7 @@ function Layout({ children, currentUser, onLogout }) {
               <button
                 type="button"
                 className="auth-button auth-button-account"
+                ref={profileButtonRef}
                 aria-label="프로필"
                 onClick={() => {
                   setIsManageMenuOpen(false);
@@ -205,7 +274,7 @@ function Layout({ children, currentUser, onLogout }) {
         </div>
       </header>}
 
-      {sheetMode && (
+      {sheetMode && currentUser && (
         <div
           className="login-sheet-backdrop"
           role="presentation"
@@ -214,23 +283,35 @@ function Layout({ children, currentUser, onLogout }) {
           <div
             className="login-sheet"
             ref={sheetRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby="login-sheet-title"
+            onKeyDown={handleSheetKeyDown}
             onClick={(event) => event.stopPropagation()}
           >
             <div className="login-sheet-header">
-              <h2 id="login-sheet-title">프로필</h2>
+              <h2 id="login-sheet-title">
+                {sheetMode === 'edit-name' ? '닉네임 변경' : '프로필'}
+              </h2>
               <button
                 type="button"
                 className="login-sheet-close"
                 onClick={closeSheet}
+                disabled={isProfileSaving}
               >
                 닫기
               </button>
             </div>
 
-            <div className="account-sheet-content">
+            {sheetMode === 'edit-name' ? (
+              <ProfileNameEditForm
+                currentName={currentUser.nickName}
+                isSaving={isProfileSaving}
+                onSubmit={handleProfileNameSubmit}
+                onCancel={() => setSheetMode('account')}
+              />
+            ) : <div className="account-sheet-content">
               <div className="account-profile-summary">
                 <div className="account-avatar" aria-hidden="true">
                   {getProfileInitial(currentUser)}
@@ -240,6 +321,13 @@ function Layout({ children, currentUser, onLogout }) {
                   <span>{currentUser.email}</span>
                 </div>
               </div>
+              <button
+                type="button"
+                className="account-logout-button"
+                onClick={() => setSheetMode('edit-name')}
+              >
+                닉네임 변경
+              </button>
               <button
                 type="button"
                 className="account-my-competitions-button"
@@ -261,7 +349,7 @@ function Layout({ children, currentUser, onLogout }) {
               >
                 로그아웃
               </button>
-            </div>
+            </div>}
           </div>
         </div>
       )}
