@@ -17,6 +17,7 @@ import '../Club.css';
 function ClubEditPage({ currentUser }) {
   const navigate = useNavigate();
   const { publicId } = useParams();
+  const currentUserId = currentUser?.userId;
   const [selectedClub, setSelectedClub] = useState(null);
   const [clubForm, setClubForm] = useState(emptyClubForm);
   const [notice, setNotice] = useState('');
@@ -32,7 +33,7 @@ function ClubEditPage({ currentUser }) {
   };
 
   useEffect(() => {
-    if (!currentUser || !publicId) {
+    if (currentUserId == null || !publicId) {
       return;
     }
 
@@ -67,7 +68,7 @@ function ClubEditPage({ currentUser }) {
     return () => {
       cancelled = true;
     };
-  }, [currentUser, publicId]);
+  }, [currentUserId, publicId]);
 
   const handleUpdateClub = async (event) => {
     event.preventDefault();
