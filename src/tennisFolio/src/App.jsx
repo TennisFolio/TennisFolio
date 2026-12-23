@@ -107,7 +107,11 @@ function App() {
   return (
     <BrowserRouter>
       <AnalyticsRouteTracker />
-      <Layout currentUser={currentUser} onLogout={() => setCurrentUser(null)}>
+      <Layout
+        currentUser={currentUser}
+        onLogout={() => setCurrentUser(null)}
+        onProfileSubmit={handleProfileSubmit}
+      >
         <Routes>
           <Route path="/" element={<Competition />} />
           <Route path="/me/competitions" element={<MyCompetitions />} />
