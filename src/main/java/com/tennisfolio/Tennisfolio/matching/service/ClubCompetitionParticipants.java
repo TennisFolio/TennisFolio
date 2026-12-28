@@ -55,8 +55,13 @@ public class ClubCompetitionParticipants {
             if (input == null) throw invalid("참가자 정보가 올바르지 않습니다.");
             participants.add(resolveParticipant(club, input, selected));
         }
-        if (request.isSkillBalancedSchedule() && participants.stream().anyMatch(p -> p.level() == null)) {
-            throw invalid("실력 기반 대진은 모든 참가자의 유효한 실력 등급이 필요합니다.");
+        if (request.isSkillBalancedSchedule()) {
+            List<String> missingTierNames = participants.stream().filter(p -> p.level() == null)
+                    .map(Participant::name).toList();
+            if (!missingTierNames.isEmpty()) {
+                throw invalid("실력 등급을 설정해 주세요: " + String.join(", ", missingTierNames)
+                        + ". 클럽원은 회원 정보에서, 게스트는 참가자 입력란에서 설정할 수 있어요.");
+            }
         }
         List<String> male = participants.stream().filter(p -> p.gender() == CompetitionEntry.Gender.MALE).map(Participant::name).toList();
         List<String> female = participants.stream().filter(p -> p.gender() == CompetitionEntry.Gender.FEMALE).map(Participant::name).toList();

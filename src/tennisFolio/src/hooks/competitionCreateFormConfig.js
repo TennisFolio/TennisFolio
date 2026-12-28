@@ -64,70 +64,8 @@ export function createCompetitionPayload({ form, isClubSession }) {
   return payload;
 }
 
-export function isSameGenderDoublesOnlyUnavailable(maleCount, femaleCount) {
-  return isIncludedGenderBelowDoublesMinimum(maleCount)
-    || isIncludedGenderBelowDoublesMinimum(femaleCount);
-}
-
-export function canAllocateSameGenderDoublesOnlyGames(
-  maleCount,
-  femaleCount,
-  totalGames
-) {
-  const playerCount = maleCount + femaleCount;
-  if (playerCount <= 0 || totalGames <= 0) {
-    return false;
-  }
-
-  const totalSlots = totalGames * 4;
-  const minGames = Math.floor(totalSlots / playerCount);
-  const extraSlots = totalSlots - playerCount * minGames;
-  const minMaleExtraSlots = Math.max(0, extraSlots - femaleCount);
-  const maxMaleExtraSlots = Math.min(maleCount, extraSlots);
-
-  for (
-    let maleExtraSlots = minMaleExtraSlots;
-    maleExtraSlots <= maxMaleExtraSlots;
-    maleExtraSlots += 1
-  ) {
-    const femaleExtraSlots = extraSlots - maleExtraSlots;
-    const maleSlots = maleCount * minGames + maleExtraSlots;
-    const femaleSlots = femaleCount * minGames + femaleExtraSlots;
-    const maleGames = maleSlots / 4;
-    const femaleGames = femaleSlots / 4;
-
-    if (
-      maleSlots % 4 === 0
-      && femaleSlots % 4 === 0
-      && maleGames + femaleGames === totalGames
-      && (maleGames === 0 || maleCount >= 4)
-      && (femaleGames === 0 || femaleCount >= 4)
-    ) {
-      return true;
-    }
-  }
-
-  return false;
-}
-
-export function getSameGenderDoublesOnlyUnavailableReason(form) {
-  if (isSameGenderDoublesOnlyUnavailable(form.maleCount, form.femaleCount)) {
-    return '남자 또는 여자가 1~3명일 때는 사용할 수 없어요.';
-  }
-
-  if (
-    !canAllocateSameGenderDoublesOnlyGames(
-      form.maleCount,
-      form.femaleCount,
-      form.totalGames
-    )
-  ) {
-    return '남복/여복만으로는 현재 인원과 총 경기 수를 공정하게 배분할 수 없어요.';
-  }
-
-  return '';
-}
-
-function isIncludedGenderBelowDoublesMinimum(playerCount) {
-  return playerCount > 0 && playerCount < 4;
-}
+export {
+  isSameGenderDoublesOnlyUnavailable,
+  canAllocateSameGenderDoublesOnlyGames,
+  getSameGenderDoublesOnlyUnavailableReason,
+} from '../components/competition/shared/competitionCreateValidation.js';

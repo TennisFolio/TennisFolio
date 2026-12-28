@@ -101,7 +101,7 @@ function CompetitionCreateForm() {
       <CompetitionSummary
         totalPlayers={totalPlayers}
         participantGameText={participantGameText}
-        canCreateGames={canCreateGames}
+        canCreateGames={canSubmitCompetition}
         isClubSession={isClubSession}
         placementText={placementText}
         unavailableReasonText={unavailableReasonText}
@@ -192,7 +192,7 @@ function CompetitionCreateForm() {
                 <span className="same-gender-switch-thumb" />
               </span>
               <span className="same-gender-switch-copy">
-                <strong>혼복 제외</strong>
+                <strong>남복·여복만 생성</strong>
               </span>
             </button>
             {competitionForm.sameGenderDoublesOnly
