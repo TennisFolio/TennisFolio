@@ -6,8 +6,11 @@ import { unwrapData, errorMessage } from './clubPageUtils';
 import ClubAuthRequired from './ClubAuthRequired';
 import ClubParticipantSelector from '../../components/competition/ClubParticipantSelector';
 import PreviousCompetitionParticipantsPanel from '../../components/competition/club-create/PreviousCompetitionParticipantsPanel';
+import ClubCompetitionReadiness from '../../components/competition/club-create/ClubCompetitionReadiness.jsx';
+import { getClubCompetitionReadiness } from '../../components/competition/club-create/clubCompetitionReadinessUtils.js';
+import { getCompetitionCreateErrorMessage } from '../../components/competition/shared/competitionCreateValidation';
 import useClubCompetitionParticipantReuse from '../../hooks/useClubCompetitionParticipantReuse';
-import { MAX_COMPETITION_PARTICIPANTS, filterMembersByName, selectMemberIds, deselectMemberIds } from '../../components/competition/club-create/participantSelectionUtils';
+import { filterMembersByName, selectMemberIds, deselectMemberIds } from '../../components/competition/club-create/participantSelectionUtils';
 import '../Competition.css';
 import './ClubCompetitionCreatePage.css';
 
@@ -60,24 +63,36 @@ function ClubCompetitionCreateForm({ currentUser }) {
 
   const visibleMembers = filterMembersByName(members, memberKeyword);
   const visibleMemberIds = visibleMembers.map(member => member.id);
-  const change = (name, value) => setForm(previous => ({ ...previous, [name]: value }));
+  const readiness = getClubCompetitionReadiness({ members, selected, guests, skillTiers: club?.skillTiers ?? [], form });
+  const change = (name, value) => {
+    setForm(previous => ({ ...previous, [name]: value }));
+    setError('');
+  };
+  const changeSelection = update => {
+    setSelected(update);
+    setError('');
+  };
+  const changeGuests = update => {
+    setGuests(update);
+    setError('');
+  };
   const submit = async event => {
     event.preventDefault();
     if (busy || reuse.applying) return;
+    if (!readiness.canSubmit) {
+      setError(readiness.issues[0]); return;
+    }
     const participants = [
       ...selected.map(clubMemberId => ({ clubMemberId })),
       ...guests.map(({ playerName, gender, skillTierId }) => ({ playerName: playerName.trim(), gender, skillTierId: skillTierId ? Number(skillTierId) : null })),
     ];
-    if (participants.length < Number(form.courtCount) * 4 || participants.length > MAX_COMPETITION_PARTICIPANTS) {
-      setError('참가자는 코트당 4명 이상, 전체 40명 이하로 선택해 주세요.'); return;
-    }
     setBusy(true); setError('');
     try {
       const response = await apiRequestSilent.post('/api/competitions', { ...form, mode: 'FIXED_SCHEDULE', clubPublicId, courtCount: Number(form.courtCount), totalGames: Number(form.totalGames), participants });
       const created = unwrapData(response, null);
       if (!created?.publicId) throw new Error('대진표를 만들지 못했습니다.');
       navigate(`/competitions/${created.publicId}?view=manage`);
-    } catch (ex) { setError(errorMessage(ex, ex.message || '대진표 생성에 실패했습니다.')); }
+    } catch (ex) { setError(getCompetitionCreateErrorMessage(ex)); }
     finally { setBusy(false); }
   };
   if (!currentUser) return <ClubAuthRequired />;
@@ -103,16 +118,17 @@ function ClubCompetitionCreateForm({ currentUser }) {
         </div>
       </section>
       <PreviousCompetitionParticipantsPanel reuse={reuse} selectedCount={selected.length} guestCount={guests.length} busy={busy} />
-      <ClubParticipantSelector members={members} selected={selected} onToggle={id => setSelected(ids => ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id])}
+      <ClubParticipantSelector members={members} selected={selected} onToggle={id => changeSelection(ids => ids.includes(id) ? ids.filter(value => value !== id) : [...ids, id])}
         visibleMembers={visibleMembers} keyword={memberKeyword} onKeywordChange={setMemberKeyword} busy={busy || reuse.applying}
-        onSelectVisible={() => setSelected(ids => selectMemberIds(ids, visibleMemberIds))}
-        onDeselectVisible={() => setSelected(ids => deselectMemberIds(ids, visibleMemberIds))}
+        onSelectVisible={() => changeSelection(ids => selectMemberIds(ids, visibleMemberIds))}
+        onDeselectVisible={() => changeSelection(ids => deselectMemberIds(ids, visibleMemberIds))}
         guests={guests} skillTiers={club.skillTiers ?? []}
-        onAddGuest={() => setGuests(rows => [...rows, { key: crypto.randomUUID(), playerName: '', gender: 'MALE', skillTierId: '' }])}
-        onRemoveGuest={key => setGuests(rows => rows.filter(row => row.key !== key))}
-        onGuestChange={(key, name, value) => setGuests(rows => rows.map(row => row.key === key ? { ...row, [name]: value } : row))} />
+        onAddGuest={() => changeGuests(rows => [...rows, { key: crypto.randomUUID(), playerName: '', gender: 'MALE', skillTierId: '' }])}
+        onRemoveGuest={key => changeGuests(rows => rows.filter(row => row.key !== key))}
+        onGuestChange={(key, name, value) => changeGuests(rows => rows.map(row => row.key === key ? { ...row, [name]: value } : row))} />
+      <ClubCompetitionReadiness readiness={readiness} />
       {error && <p id="club-competition-submit-error" className="competition-message error" role="alert">{error}</p>}
-      <button className="club-competition-submit" type="submit" disabled={busy || reuse.applying} aria-describedby={error ? 'club-competition-submit-error' : undefined}>{busy ? '생성 중…' : '대진표 생성'}</button>
+      <button className="club-competition-submit" type="submit" disabled={busy || reuse.applying} aria-describedby={error ? 'club-competition-readiness club-competition-submit-error' : 'club-competition-readiness'}>{busy ? '생성 중…' : '대진표 생성'}</button>
     </form>}
   </main>;
 }

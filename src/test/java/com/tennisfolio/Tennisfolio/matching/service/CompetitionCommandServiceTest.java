@@ -17,13 +17,17 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.EnumSet;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 import static com.tennisfolio.Tennisfolio.matching.MatchingTestFixtures.clubSessionCompetition;
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -284,7 +288,7 @@ class CompetitionCommandServiceTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
         assertEquals(
-                "sameGenderDoublesOnly requires each included gender to have at least 4 players",
+                "남복·여복만 생성하려면 참가하는 성별마다 4명 이상이 필요해요. 현재 남자 3명, 여자 8명입니다. 인원을 조정하거나 옵션을 꺼 주세요.",
                 exception.getReason()
         );
     }
@@ -311,7 +315,7 @@ class CompetitionCommandServiceTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
         assertEquals(
-                "sameGenderDoublesOnly requires each included gender to have at least 4 players",
+                "남복·여복만 생성하려면 참가하는 성별마다 4명 이상이 필요해요. 현재 남자 8명, 여자 3명입니다. 인원을 조정하거나 옵션을 꺼 주세요.",
                 exception.getReason()
         );
     }
@@ -380,7 +384,7 @@ class CompetitionCommandServiceTest {
 
         assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
         assertEquals(
-                "sameGenderDoublesOnly cannot allocate same-gender game counts for the requested player distribution",
+                "남복·여복만으로는 현재 인원과 전체 경기 수를 고르게 배분할 수 없어요. 전체 경기 수를 바꾸거나 옵션을 꺼 주세요.",
                 exception.getReason()
         );
         verify(scheduler, never()).generateSchedule(
@@ -407,7 +411,9 @@ class CompetitionCommandServiceTest {
                 null
         );
 
-        assertThrows(IllegalArgumentException.class, () -> service.createCompetition(request));
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () -> service.createCompetition(request));
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertEquals("전체 경기 수는 1경기 이상으로 입력해 주세요.", exception.getReason());
     }
 
     @Test
@@ -424,6 +430,40 @@ class CompetitionCommandServiceTest {
                 null
         );
 
-        assertThrows(IllegalArgumentException.class, () -> service.createCompetition(request));
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () -> service.createCompetition(request));
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertEquals("현재 코트 수에서는 전체 경기 수를 40경기 이하로 입력해 주세요.", exception.getReason());
+    }
+
+    @Test
+    void createCompetition_rejectsUnknownModeBeforeSaving() {
+        CompetitionCreateRequest request = new CompetitionCreateRequest(
+                "UNKNOWN", "Fixed", 4, 4, 2, 8, 136L, null, null
+        );
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () -> service.createCompetition(request));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertEquals("대진 방식을 다시 선택해 주세요.", exception.getReason());
+        verifyNoInteractions(competitionService);
+    }
+
+    @Test
+    void createCompetition_explainsUnavailableScheduleWithoutSavingGames() {
+        CompetitionCreateRequest request = new CompetitionCreateRequest(
+                "FIXED_SCHEDULE", "Fixed", 4, 4, 2, 8, 136L, null, null
+        );
+        Competition competition = new Competition("Fixed", 4, 4, 2, 4, 136L, Competition.CompetitionMode.FIXED_SCHEDULE);
+        NoSuchElementException failure = new NoSuchElementException("No valid match candidate");
+        when(competitionService.createCompetition(request, 4, 136L)).thenReturn(competition);
+        when(competitionEntryCommandService.createCompetitionEntries(competition, request)).thenReturn(Map.of());
+        when(scheduler.generateSchedule(4, 4, 2, 8, 136L)).thenThrow(failure);
+
+        ResponseStatusException exception = assertThrows(ResponseStatusException.class, () -> service.createCompetition(request));
+
+        assertEquals(HttpStatus.BAD_REQUEST, exception.getStatusCode());
+        assertTrue(exception.getReason().contains("코트 수나 전체 경기 수를 바꿔"));
+        assertSame(failure, exception.getCause());
+        verifyNoInteractions(gameService, competitionStatService, competitionAdminTokenService);
     }
 }

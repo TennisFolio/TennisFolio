@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState } from 'react';
 import { apiRequest } from '../utils/apiClient';
+import { getCompetitionCreateErrorMessage } from '../components/competition/shared/competitionCreateValidation';
 import {
   incrementSessionCompetitionCreateCount,
   trackEvent,
@@ -51,14 +52,19 @@ export function useCompetitionCreateForm() {
     isClubSession ? competitionForm.courtCount : competitionForm.totalGames;
   const totalGameSlots = totalGames * 4;
   const minimumPlayers = competitionForm.courtCount * 4;
-  const canCreateGames = totalPlayers >= 4 && totalPlayers >= minimumPlayers;
+  const canCreateGames = totalPlayers >= 4 && totalPlayers <= 40 && totalPlayers >= minimumPlayers;
   const sameGenderDoublesOnlyUnavailableReason =
     getSameGenderDoublesOnlyUnavailableReason(competitionForm);
   const sameGenderDoublesOnlyUnavailable = Boolean(
     sameGenderDoublesOnlyUnavailableReason
   );
+  const hasValidTotalGames = isClubSession || (
+    competitionForm.totalGames >= 1
+    && competitionForm.totalGames <= competitionForm.courtCount * 20
+  );
   const canSubmitCompetition =
     canCreateGames
+    && hasValidTotalGames
     && !(
       !isClubSession
       && competitionForm.sameGenderDoublesOnly
@@ -66,13 +72,13 @@ export function useCompetitionCreateForm() {
     );
 
   const placementText = useMemo(() => {
-    if (canCreateGames) {
+    if (canSubmitCompetition) {
       return isClubSession
         ? '대기 경기를 만들고 코트별로 운영해요'
-        : '이 조건이면 바로 대진표를 만들 수 있어요';
+        : '입력 조건을 확인했어요. 생성 시 대진 조합을 다시 확인해요';
     }
-    return '인원을 늘리거나 코트를 줄이면 만들 수 있어요';
-  }, [canCreateGames, isClubSession]);
+    return '인원과 경기 조건을 확인해 주세요';
+  }, [canSubmitCompetition, isClubSession]);
 
   const expectedGamesText = useMemo(() => {
     if (!canCreateGames) {
@@ -94,7 +100,11 @@ export function useCompetitionCreateForm() {
       ? '대기 경기 순차 생성'
       : `${expectedGamesText} 예상`
     : '아직 어려워요';
-  const unavailableReasonText = `필요 인원 ${minimumPlayers}명, 현재 ${totalPlayers}명`;
+  const unavailableReasonText = !isClubSession && competitionForm.sameGenderDoublesOnly && sameGenderDoublesOnlyUnavailable
+    ? sameGenderDoublesOnlyUnavailableReason
+    : totalPlayers > 40 ? '참가자는 전체 40명 이하로 선택해 주세요.'
+      : !hasValidTotalGames ? `전체 경기 수는 1경기부터 ${competitionForm.courtCount * 20}경기까지 입력해 주세요.`
+        : `필요 인원 ${minimumPlayers}명, 현재 ${totalPlayers}명`;
 
   const resetCompetitionFeedback = () => {
     setCompetitionError('');
@@ -279,9 +289,7 @@ export function useCompetitionCreateForm() {
       });
       return null;
     } catch (error) {
-      const message =
-        error.response?.data?.message ||
-        '대진표를 만드는 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.';
+      const message = getCompetitionCreateErrorMessage(error);
       setCompetitionError(message);
       trackEvent('competition_create_failure', {
         ...analyticsPayload,

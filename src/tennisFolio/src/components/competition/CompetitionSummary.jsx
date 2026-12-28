@@ -51,7 +51,7 @@ function CompetitionSummary({
               exit={{ opacity: 0, y: -8 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
             >
-              {canCreateGames ? '생성 가능' : '조정 필요'}
+              {canCreateGames ? '입력 조건 충족' : '조정 필요'}
             </MotionSpan>
           </AnimatePresence>
         </div>

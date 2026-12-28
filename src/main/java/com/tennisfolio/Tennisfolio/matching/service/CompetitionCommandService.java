@@ -21,7 +21,9 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.time.LocalDateTime;
 import java.util.EnumSet;
+import java.util.Locale;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 
@@ -141,9 +143,7 @@ public class CompetitionCommandService {
             if (originalRequest.isSkillBalancedSchedule()) scheduleGenerationRequest = clubParticipants.schedule(prepared, seed);
         }
         int scheduleGames = mode == Competition.CompetitionMode.CLUB_SESSION ? rounds : request.getTotalGames();
-        ScheduleResult result = scheduleGenerationRequest == null
-                ? generateSchedule(request, mode, scheduleGames, seed)
-                : scheduler.generateSchedule(scheduleGenerationRequest);
+        ScheduleResult result = generateSchedule(request, mode, scheduleGames, seed, scheduleGenerationRequest);
         assignCompetitionEntryIds(result, entriesByPlayerKey);
 
         Map<Long, CompetitionEntry> entriesById = entriesByPlayerKey.values().stream()
@@ -159,26 +159,35 @@ public class CompetitionCommandService {
             CompetitionCreateRequest request,
             Competition.CompetitionMode mode,
             int scheduleGames,
-            long seed
+            long seed,
+            ScheduleGenerationRequest scheduleGenerationRequest
     ) {
-        if (mode == Competition.CompetitionMode.FIXED_SCHEDULE && request.isSameGenderDoublesOnly()) {
+        try {
+            if (scheduleGenerationRequest != null) {
+                return scheduler.generateSchedule(scheduleGenerationRequest);
+            }
+            if (mode == Competition.CompetitionMode.FIXED_SCHEDULE && request.isSameGenderDoublesOnly()) {
+                return scheduler.generateSchedule(
+                        request.getMaleCount(),
+                        request.getFemaleCount(),
+                        request.getCourtCount(),
+                        scheduleGames,
+                        seed,
+                        SAME_GENDER_DOUBLES_TYPES
+                );
+            }
+
             return scheduler.generateSchedule(
                     request.getMaleCount(),
                     request.getFemaleCount(),
                     request.getCourtCount(),
                     scheduleGames,
-                    seed,
-                    SAME_GENDER_DOUBLES_TYPES
+                    seed
             );
+        } catch (NoSuchElementException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "현재 인원과 경기 조건으로 대진 조합을 찾지 못했어요. 코트 수나 전체 경기 수를 바꿔 다시 만들어 주세요.", exception);
         }
-
-        return scheduler.generateSchedule(
-                request.getMaleCount(),
-                request.getFemaleCount(),
-                request.getCourtCount(),
-                scheduleGames,
-                seed
-        );
     }
 
     private void assignCompetitionEntryIds(
@@ -263,33 +272,36 @@ public class CompetitionCommandService {
     private void validateRequest(CompetitionCreateRequest request, Competition.CompetitionMode mode) {
 
         if (request.getMaleCount() < 0 || request.getFemaleCount() < 0) {
-            throw new IllegalArgumentException("maleCount and femaleCount must be non-negative");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "남자와 여자 인원은 0명 이상으로 입력해 주세요.");
         }
         if (request.getCourtCount() <= 0) {
-            throw new IllegalArgumentException("courtCount must be greater than 0");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "코트 수는 1개 이상으로 입력해 주세요.");
         }
         if (request.getCourtCount() > MAX_COURT_COUNT) {
-            throw new IllegalArgumentException("courtCount must be " + MAX_COURT_COUNT + " or less");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "코트 수는 " + MAX_COURT_COUNT + "개 이하로 입력해 주세요.");
         }
         if (mode == Competition.CompetitionMode.FIXED_SCHEDULE) {
             if (request.getTotalGames() <= 0) {
-                throw new IllegalArgumentException("totalGames must be greater than 0");
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "전체 경기 수는 1경기 이상으로 입력해 주세요.");
             }
             if (request.getTotalGames() > request.getCourtCount() * MAX_ROUNDS) {
-                throw new IllegalArgumentException("totalGames must be courtCount * " + MAX_ROUNDS + " or less");
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                        "현재 코트 수에서는 전체 경기 수를 " + request.getCourtCount() * MAX_ROUNDS + "경기 이하로 입력해 주세요.");
             }
         }
 
         int playerCount = request.getMaleCount() + request.getFemaleCount();
 
         if (playerCount < 4) {
-            throw new IllegalArgumentException("at least 4 players are required");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "참가자를 최소 4명 선택해 주세요.");
         }
         if (playerCount > MAX_PLAYER_COUNT) {
-            throw new IllegalArgumentException("player count must be " + MAX_PLAYER_COUNT + " or less");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "참가자는 " + MAX_PLAYER_COUNT + "명 이하로 선택해 주세요.");
         }
         if (playerCount < request.getCourtCount() * 4) {
-            throw new IllegalArgumentException("player count must be at least courtCount * 4");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    request.getCourtCount() + "코트에는 최소 " + request.getCourtCount() * 4
+                            + "명이 필요해요. 인원을 늘리거나 코트 수를 줄여 주세요.");
         }
 
         if (mode == Competition.CompetitionMode.FIXED_SCHEDULE && request.isSameGenderDoublesOnly()) {
@@ -301,7 +313,9 @@ public class CompetitionCommandService {
         if (isIncludedGenderBelowDoublesMinimum(request)) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "sameGenderDoublesOnly requires each included gender to have at least 4 players"
+                    "남복·여복만 생성하려면 참가하는 성별마다 4명 이상이 필요해요. 현재 남자 "
+                            + request.getMaleCount() + "명, 여자 " + request.getFemaleCount()
+                            + "명입니다. 인원을 조정하거나 옵션을 꺼 주세요."
             );
         }
 
@@ -312,7 +326,7 @@ public class CompetitionCommandService {
         ).isEmpty()) {
             throw new ResponseStatusException(
                     HttpStatus.BAD_REQUEST,
-                    "sameGenderDoublesOnly cannot allocate same-gender game counts for the requested player distribution"
+                    "남복·여복만으로는 현재 인원과 전체 경기 수를 고르게 배분할 수 없어요. 전체 경기 수를 바꾸거나 옵션을 꺼 주세요."
             );
         }
     }
@@ -330,7 +344,11 @@ public class CompetitionCommandService {
         if (mode == null || mode.trim().isEmpty()) {
             return Competition.CompetitionMode.FIXED_SCHEDULE;
         }
-        return Competition.CompetitionMode.valueOf(mode.trim().toUpperCase());
+        try {
+            return Competition.CompetitionMode.valueOf(mode.trim().toUpperCase(Locale.ROOT));
+        } catch (IllegalArgumentException exception) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "대진 방식을 다시 선택해 주세요.");
+        }
     }
 
     private int calculateRounds(int totalGames, int courtCount) {
