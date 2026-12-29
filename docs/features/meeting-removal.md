@@ -31,8 +31,18 @@ Meeting과 참석·대기·불참 응답을 제거하고 클럽 Competition을 �
 - 회원 참여는 `clubMemberId`로 집계하며 활성 회원 참여율의 분자도 활성 회원으로 한정한다. 이름으로 연결하지 않는다.
 - 삭제된 Competition, 미검증 과거 Entry는 참가 집계에서 제외한다. RSVP를 실제 참가/출석으로 바꾸지 않는다.
 - 통계 DTO/UI는 `competitionCount`, `competitions`, `hasCompetitionHistory`, `registrationCount` 등의 명칭을 사용한다.
+- 대시보드 상단 집계 안내는 정보 아이콘·제목으로 구분한다. PC에서는 상세 기준을 항상 표시하고, 720px 이하 모바일에서만 접이식으로 표시한다. 모바일 기본은 접힘이며, 펼치면 과거 참석 응답·회원 연결 미확인 기록 제외 기준을 읽을 수 있다.
 - `clubMeeting` 응답은 `clubCompetition`으로 변경한다. 공용 성별은 `common.Gender`이며 MALE/FEMALE JSON·DB 값은 유지한다.
 - Competition UI는 [디자인 시스템](../competition-design-system.md)과 `competition-theme.css` 변수를 따른다.
+
+### 대시보드 집계 안내 모바일 개선 (2026-12-29)
+
+- 승인: 사용자가 대시보드 첫 화면의 “운영 일시와 등록…” 안내가 일반 글로 표시되어 모바일에서 보기 좋지 않다고 지적하며 개선 요청.
+- 구현: `DashboardStatisticsNote`에서 PC의 일반 안내와 모바일의 네이티브 `details/summary`를 표시한다. 사용자 후속 지시로 PC에서는 클릭 없이 상세를 항상 표시하며 펼침 화살표도 표시하지 않는다. 제목·본문은 공통 값을 사용한다. 통계 집계 로직은 변경하지 않는다.
+- 범위 / 계획: `DashboardStatisticsNote.jsx`, `ClubDashboardPage.jsx`, `Club.css`의 안내 영역 수정 → 예시 데이터로 접힘·펼침 캡처 → 모바일·데스크톱 이미지 직접 확인.
+- 검증: 실제 안내·KPI 컴포넌트와 현재 CSS를 정적 렌더링한 예시 화면. 후속 수정 후 375/720px에서 모바일 접힘·펼침, 721/1280px에서 PC 안내 상시 노출을 캡처했다. 경계 너비에서 표시 전환 및 문서 가로 넘침 없음 확인. 375px 모바일과 1280px PC 이미지를 직접 열어 확인했다. `qa-artifacts/dashboard-statistics-note-*.png`.
+- 인계: 예시 화면 시각 확인 완료. 실제 로그인 페이지 전체 흐름은 미확인. 빌드·프론트 테스트는 프로젝트 규칙에 따라 생략, 테스트 코드 변경·커밋 없음.
+- 커밋 준비: `fix/club-mobile-ui` 브랜치. 변경 JSX ESLint 오류 0(기존 `requestedMonth` hook 의존성 경고 1), `Club.css` 파싱·`git diff --check` 통과. 대시보드 진입 통합은 다음 작업으로 분리한다.
 
 ### 데이터 전환
 

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import DashboardKpiCards from '../../components/club/dashboard/DashboardKpiCards';
+import DashboardStatisticsNote from '../../components/club/dashboard/DashboardStatisticsNote';
 import MemberParticipationPanel from '../../components/club/dashboard/MemberParticipationPanel';
 import MonthlyCompetitionsPanel from '../../components/club/dashboard/MonthlyCompetitionsPanel';
 import ClubDashboardLayout from '../../components/club/dashboard/ClubDashboardLayout';
@@ -166,7 +167,7 @@ function ClubDashboardPage({ currentUser }) {
               </div>
             </header>
             <ClubMessage error={error} />
-            <p className="club-dashboard-empty">운영 일시와 등록 참가자 기준 통계입니다. 과거 참석 응답은 합산하지 않으며, 회원 연결을 확인할 수 없는 이전 기록은 참가 통계에서 제외합니다.</p>
+            <DashboardStatisticsNote />
               <DashboardKpiCards dashboard={dashboard} />
             <section className="club-dashboard-details">
               <MemberParticipationPanel
