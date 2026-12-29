@@ -10,6 +10,7 @@ import ClubCompetitionReadiness from '../../components/competition/club-create/C
 import { getClubCompetitionReadiness } from '../../components/competition/club-create/clubCompetitionReadinessUtils.js';
 import { getCompetitionCreateErrorMessage } from '../../components/competition/shared/competitionCreateValidation';
 import useClubCompetitionParticipantReuse from '../../hooks/useClubCompetitionParticipantReuse';
+import { incrementSessionCompetitionCreateCount, trackEvent } from '../../utils/analytics';
 import { filterMembersByName, selectMemberIds, deselectMemberIds } from '../../components/competition/club-create/participantSelectionUtils';
 import '../Competition.css';
 import './ClubCompetitionCreatePage.css';
@@ -47,6 +48,14 @@ function ClubCompetitionCreateForm({ currentUser }) {
     },
   });
   useEffect(() => {
+    if (!club) return;
+    trackEvent('competition_create_funnel_step', {
+      competition_type: 'club',
+      funnel_step: 'create_form_view',
+      mode: 'FIXED_SCHEDULE',
+    });
+  }, [club]);
+  useEffect(() => {
     if (!currentUser) return;
     let cancelled = false;
     setLoading(true);
@@ -79,7 +88,21 @@ function ClubCompetitionCreateForm({ currentUser }) {
   const submit = async event => {
     event.preventDefault();
     if (busy || reuse.applying) return;
+    const analyticsPayload = {
+      competition_type: 'club',
+      mode: 'FIXED_SCHEDULE',
+      total_players: selected.length + guests.length,
+      member_count: selected.length,
+      guest_count: guests.length,
+      court_count: Number(form.courtCount),
+      total_games: Number(form.totalGames),
+      same_gender_doubles_only: form.sameGenderDoublesOnly,
+      skill_balanced_schedule: form.skillBalancedSchedule,
+    };
+    trackEvent('competition_create_attempt', analyticsPayload);
+    trackEvent('competition_create_funnel_step', { ...analyticsPayload, funnel_step: 'submit' });
     if (!readiness.canSubmit) {
+      trackEvent('competition_create_failure', { ...analyticsPayload, failure_type: 'validation' });
       setError(readiness.issues[0]); return;
     }
     const participants = [
@@ -91,8 +114,23 @@ function ClubCompetitionCreateForm({ currentUser }) {
       const response = await apiRequestSilent.post('/api/competitions', { ...form, mode: 'FIXED_SCHEDULE', clubPublicId, courtCount: Number(form.courtCount), totalGames: Number(form.totalGames), participants });
       const created = unwrapData(response, null);
       if (!created?.publicId) throw new Error('대진표를 만들지 못했습니다.');
+      trackEvent('competition_create_success', {
+        ...analyticsPayload,
+        public_id: created.publicId,
+        session_competition_create_count: incrementSessionCompetitionCreateCount(),
+      });
+      trackEvent('competition_create_funnel_step', {
+        ...analyticsPayload, public_id: created.publicId, funnel_step: 'created',
+      });
       navigate(`/competitions/${created.publicId}?view=manage`);
-    } catch (ex) { setError(getCompetitionCreateErrorMessage(ex)); }
+    } catch (ex) {
+      trackEvent('competition_create_failure', {
+        ...analyticsPayload,
+        failure_type: 'network_or_server',
+        status_code: ex.response?.status,
+      });
+      setError(getCompetitionCreateErrorMessage(ex));
+    }
     finally { setBusy(false); }
   };
   if (!currentUser) return <ClubAuthRequired />;
