@@ -982,14 +982,21 @@ function CompetitionDetail() {
     }
   };
 
+  const updatePersistedGameSnapshot = (game, stat) => {
+    const persisted = persistedCompetitionRef.current;
+    if (!persisted || persisted.publicId !== publicId) return;
+    persistedCompetitionRef.current = {
+      ...persisted,
+      stat: stat ?? persisted.stat,
+      games: (persisted.games ?? []).map(item => item.gameId === game.gameId ? game : item),
+    };
+  };
+
   const recordSavedGame = (game, scoreAction) => {
     const persisted = persistedCompetitionRef.current;
     if (!persisted || persisted.publicId !== publicId) return;
     trackCompetitionScoreSaved({ competition: persisted, game, scoreAction });
-    persistedCompetitionRef.current = {
-      ...persisted,
-      games: (persisted.games ?? []).map(item => item.gameId === game.gameId ? game : item),
-    };
+    updatePersistedGameSnapshot(game);
   };
 
   const saveGameScore = async (gameId) => {
@@ -1405,6 +1412,7 @@ function CompetitionDetail() {
       );
       const data = getResponseData(response);
 
+      updatePersistedGameSnapshot(data.game, data.stat);
       if (isClubSession) {
         await refreshCompetition();
         setClubActionError('');

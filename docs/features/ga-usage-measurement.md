@@ -22,6 +22,7 @@
 ## 4. Design Review
 - 기존 GA 유틸리티에 전송 방어를 두고 `competitionAnalytics.js`가 도메인 이벤트·중복 방지를 담당한다.
 - 상세 페이지는 입력 중인 화면 상태 대신 마지막 서버 조회/저장 응답을 별도 ref에 보관한다.
+- 편성 변경 성공 응답의 `game`과 `stat`도 모드 분기 전에 같은 ref에 반영한다. 점수가 초기화되면 이후 `recorded_game_count`에서 제외되고, 다시 유효 점수를 저장할 때 `is_first_record=true`로 판단한다. 기존 브라우저 최초 사용 이벤트 중복 방지 정책은 유지한다.
 - 권한·API 계약·점수 저장 동작·화면 구성은 변경하지 않는다.
 - GA만으로 시작하면 배포 범위가 작다. 서버 이력을 함께 추가하면 정확성이 높지만 저장 정책·백엔드 계약이 필요하므로 후속 phase로 분리한다.
 
@@ -56,14 +57,15 @@
 | Date | Change | Reason |
 |---|---|---|
 | 2026-12-29 | GA 실제 사용 이벤트 보강 | 사용자의 브랜치 변경 및 GA 추가 요청 |
+| 2026-12-29 | 편성 변경 응답을 분석용 서버 스냅샷에 반영 | P2 리뷰: 점수 초기화 이후 기록 경기 수·최초 기록 여부 오류 수정 |
 
 ## Session Handoff
 - 상태 / 현재 phase: VERIFY / 빌드·기존 회귀 테스트 통과, 브라우저 및 GA 수신 확인 미완료.
-- 승인: 앞선 측정 제안 후 사용자의 “브랜치 변경해서 GA 관련한 내용 추가해보자”. GA 코드·기능 문서 구현 범위로 해석하며 서버 저장 정책은 확대하지 않는다.
+- 승인: GA 구현 요청 및 사용자가 전달한 P2 리뷰에 따른 편성 변경 스냅샷 동기화 수정. 서버 저장 정책은 확대하지 않는다.
 - 검증 권한: 사용자의 “커밋하고 push하고 테스트해볼까?” 요청으로 관련 테스트 실행·빌드·커밋 준비·브랜치 push 승인. AGENTS.md에 따른 staged 목록·검증 결과·메시지 제시 후 git commit 직전 확인은 별도 대기. 배포 요청은 없음.
-- 작업 기준: feat/ga-usage-measurement. 기존 미추적 파일은 보존한다.
+- 작업 기준: feat/ga-usage-measurement, b40cd67은 원격 push 완료. P2 수정은 CompetitionDetail.jsx와 이 문서의 추가 변경이다. 기존 미추적 파일은 보존한다.
 - 완료: 생성·점수 이벤트 보강, URL 정규화, 전송 실패 격리, JS/JSX 구문 정적 검사.
-- 남은 작업: 커밋 직전 확인 후 커밋/push. gstack 실행 환경 복구 후 브라우저 검증, 배포 후 운영 GA 설정 및 수신 확인. 서버 이력은 후속 범위.
+- 남은 작업: P2 수정의 별도 커밋/push는 미실행. gstack 실행 환경 복구 후 브라우저 검증, 배포 후 운영 GA 설정 및 수신 확인. 서버 이력은 후속 범위.
 
 ## Verification Log
 | 범위 | 절차 | 결과 |
@@ -78,3 +80,7 @@
 | 프로덕션 빌드 | `rtk npm run build` (src/tennisFolio) | PASS — 최초 샌드박스 경로 접근 오류 후 승인된 환경에서 성공. lottie-web eval·큰 번들 경고 있음 |
 | 브라우저 QA | gstack browse.exe status, 서버 경로 지정 및 승인된 환경에서 재확인 | BLOCKED — 실행기가 server.ts를 찾지 못함. 앱 동작 실패로 판단하지 않음 |
 | 실제 GA 수신 | 운영 GA 실시간/DebugView | SKIPPED — 미배포, 보고서 연결 없음 |
+| P2 편성 변경 응답 | updateGameEntries의 점수 초기화 및 GameEntryUpdateResponse 계약과 FE 경로 정적 대조 | PASS — API 성공 후 모드 분기 전에 data.game/data.stat을 ref에 반영. 실패 경로에서는 갱신하지 않음. 브라우저 재현은 미실행 |
+| P2 관련 회귀 테스트 | `rtk proxy node --test src/utils/debouncedAction.test.mjs src/page/competitionAccountClaim.test.mjs src/components/competition/detail/competitionDetailSummaryLabels.test.mjs src/components/competition/detail/competitionMatchTypeLabels.test.mjs` | PASS — 7개 테스트. 스냅샷 동기화의 직접 동작 테스트는 아님 |
+| P2 린트 | `rtk proxy node node_modules/eslint/bin/eslint.js src/page/CompetitionDetail.jsx` | PASS |
+| P2 빌드 | `rtk npm run build` (src/tennisFolio) | PASS — lottie-web eval·큰 번들 경고 유지 |
