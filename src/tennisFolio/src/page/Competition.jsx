@@ -15,6 +15,7 @@ function Competition() {
   useEffect(() => {
     trackEvent('competition_create_funnel_step', {
       funnel_step: 'create_form_view',
+      competition_type: 'general',
     });
   }, []);
 

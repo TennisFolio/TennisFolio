@@ -20,6 +20,7 @@ import {
   saveCompetitionAdminToken,
 } from '../utils/competitionEditToken';
 import { markCompetitionRevisit, trackEvent } from '../utils/analytics';
+import { getCompetitionAnalyticsParams, trackCompetitionScoreSaved } from '../utils/competitionAnalytics';
 import { createDebouncedAction } from '../utils/debouncedAction';
 import './CompetitionDetail.css';
 
@@ -288,6 +289,7 @@ function CompetitionDetail() {
   const location = useLocation();
   const navigate = useNavigate();
   const [competition, setCompetition] = useState(null);
+  const persistedCompetitionRef = useRef(null);
   const [balance, setBalance] = useState(null);
   const [errorMessage, setErrorMessage] = useState('');
   const [isLoading, setIsLoading] = useState(true);
@@ -597,6 +599,7 @@ function CompetitionDetail() {
       const data = getResponseData(response);
       const entryData = getResponseData(entriesResponse);
 
+      persistedCompetitionRef.current = data;
       setCompetition(data);
       setTiebreakOpenGames(createTiebreakOpenState(data?.games));
       setBalance(createBalanceFromStat(data?.stat));
@@ -702,14 +705,16 @@ function CompetitionDetail() {
         if (isActive) {
           const revisit = markCompetitionRevisit(publicId);
           trackEvent('competition_detail_view', {
+            ...getCompetitionAnalyticsParams(data),
             public_id: publicId,
-            mode: requestedView || 'default',
+              view_mode: requestedView || 'default',
             status: data?.status,
             has_edit_token: canManage,
             is_revisit: revisit,
           });
           if (revisit) {
             trackEvent('competition_revisit', {
+              ...getCompetitionAnalyticsParams(data),
               public_id: publicId,
               status: data?.status,
               has_edit_token: canManage,
@@ -977,6 +982,23 @@ function CompetitionDetail() {
     }
   };
 
+  const updatePersistedGameSnapshot = (game, stat) => {
+    const persisted = persistedCompetitionRef.current;
+    if (!persisted || persisted.publicId !== publicId) return;
+    persistedCompetitionRef.current = {
+      ...persisted,
+      stat: stat ?? persisted.stat,
+      games: (persisted.games ?? []).map(item => item.gameId === game.gameId ? game : item),
+    };
+  };
+
+  const recordSavedGame = (game, scoreAction) => {
+    const persisted = persistedCompetitionRef.current;
+    if (!persisted || persisted.publicId !== publicId) return;
+    trackCompetitionScoreSaved({ competition: persisted, game, scoreAction });
+    updatePersistedGameSnapshot(game);
+  };
+
   const saveGameScore = async (gameId) => {
     const game = competition?.games?.find((item) => item.gameId === gameId);
     if (!game) {
@@ -1015,23 +1037,7 @@ function CompetitionDetail() {
           ),
         };
       });
-      trackEvent('competition_score_saved', {
-        public_id: publicId,
-        game_id: data.gameId,
-        round: data.round,
-        court: data.court,
-        team_a_score: data.score?.teamAScore ?? 0,
-        team_b_score: data.score?.teamBScore ?? 0,
-        team_a_tiebreak_score: data.score?.teamATiebreakScore ?? 0,
-        team_b_tiebreak_score: data.score?.teamBTiebreakScore ?? 0,
-        tiebreak_used:
-          Number(data.score?.teamATiebreakScore ?? 0) > 0 ||
-          Number(data.score?.teamBTiebreakScore ?? 0) > 0,
-      });
-      trackEvent('competition_score_entry_completed', {
-        public_id: publicId,
-        game_id: data.gameId,
-      });
+      recordSavedGame(data, 'save');
       setScoreFeedbackByGameId((prev) => ({
         ...prev,
         [gameId]: '저장됐어요.',
@@ -1406,6 +1412,7 @@ function CompetitionDetail() {
       );
       const data = getResponseData(response);
 
+      updatePersistedGameSnapshot(data.game, data.stat);
       if (isClubSession) {
         await refreshCompetition();
         setClubActionError('');
@@ -1548,6 +1555,7 @@ function CompetitionDetail() {
         { status: 'COMPLETED', ...scorePayload },
         adminRequestOptions
       );
+      recordSavedGame({ ...game, status: 'COMPLETED', score: scorePayload }, 'complete');
       await refreshCompetition();
       setClubCompletionDrafts((prev) => {
         const next = { ...prev };
@@ -1611,6 +1619,7 @@ function CompetitionDetail() {
         scorePayload,
         adminRequestOptions
       );
+      recordSavedGame({ ...game, score: scorePayload }, 'edit');
       await refreshCompetition();
       setClubCompletionDrafts((prev) => {
         const next = { ...prev };

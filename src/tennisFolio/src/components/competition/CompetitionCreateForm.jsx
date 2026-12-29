@@ -88,6 +88,7 @@ function CompetitionCreateForm() {
     return () => {
       if (!createdRef.current) {
         trackEvent('competition_create_funnel_exit', {
+          competition_type: 'general',
           funnel_step: 'create_form',
           total_players: latestFormStateRef.current.totalPlayers,
           can_create_games: latestFormStateRef.current.canCreateGames,

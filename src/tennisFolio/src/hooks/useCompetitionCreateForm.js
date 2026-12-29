@@ -222,6 +222,7 @@ export function useCompetitionCreateForm() {
 
   const createCompetition = async () => {
     const analyticsPayload = {
+      competition_type: 'general',
       male_count: competitionForm.maleCount,
       female_count: competitionForm.femaleCount,
       total_players: totalPlayers,
@@ -285,7 +286,7 @@ export function useCompetitionCreateForm() {
       trackEvent('competition_create_failure', {
         ...analyticsPayload,
         failure_type: 'api_code',
-        failure_reason: response.data.message,
+        status_code: response.status,
       });
       return null;
     } catch (error) {
@@ -294,7 +295,6 @@ export function useCompetitionCreateForm() {
       trackEvent('competition_create_failure', {
         ...analyticsPayload,
         failure_type: 'network_or_server',
-        failure_reason: message,
         status_code: error.response?.status,
       });
       return null;

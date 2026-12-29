@@ -66,7 +66,7 @@ function AnalyticsRouteTracker() {
   const location = useLocation();
 
   useEffect(() => {
-    trackPageView(`${location.pathname}${location.search}`);
+    trackPageView();
   }, [location.pathname, location.search]);
 
   return null;
