@@ -6,6 +6,9 @@
   background: var(--competition-page-bg);
 }
 
+.club-entry-page { box-sizing: border-box; display: grid; align-content: center; min-height: calc(100dvh - 72px); }
+.club-entry-page .club-state { gap: 16px; padding: 24px; text-align: center; word-break: keep-all; overflow-wrap: anywhere; }
+
 .club-dashboard-page { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100dvh; background: var(--competition-page-bg); }
 .club-dashboard-sidebar { display: grid; align-content: start; gap: 3px; background: var(--competition-text-strong); color: var(--competition-text-inverse); padding: 28px 15px; }
 .club-dashboard-brand { display: block; margin: 3px 10px 38px; color: var(--competition-text-inverse); font-size: 19px; font-weight: 900; text-decoration: none; }
@@ -20,6 +23,8 @@
 .club-dashboard-topbar { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 72px; margin: 0 -34px; border-bottom: 1px solid var(--competition-border); background: var(--competition-surface); padding: 0 34px; color: var(--competition-text-muted); font-size: 13px; font-weight: 800; }
 .club-dashboard-error-state { display: grid; min-height: calc(100dvh - 72px); place-items: center; padding: 32px 0; }
 .club-dashboard-error-state .club-state { width: min(100%, 560px); gap: 14px; border-radius: 12px; padding: 28px; text-align: center; }
+.club-dashboard-error-state.club-dashboard-empty-state { min-height: 0; padding: 24px 0; }
+.club-dashboard-empty-state .club-state { word-break: keep-all; overflow-wrap: anywhere; }
 .club-dashboard-error-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .club-dashboard-mobile-menu-trigger, .club-dashboard-mobile-menu, .club-dashboard-mobile-menu-backdrop { display: none; }
 .club-dashboard-club-switcher { position: relative; min-width: 250px; }
@@ -28,9 +33,11 @@
 .club-dashboard-club-switcher-trigger:focus-visible { outline: 2px solid var(--competition-primary); outline-offset: 2px; }
 .club-dashboard-club-switcher-trigger strong { grid-column: 1; overflow: hidden; font-size: 15px; font-weight: 900; text-overflow: ellipsis; white-space: nowrap; }
 .club-dashboard-club-switcher-trigger i { position: absolute; right: 14px; top: 50%; color: var(--competition-text-body); font-size: 18px; font-style: normal; font-weight: 900; line-height: 1; transform: translateY(-50%); }
-.club-dashboard-club-switcher-menu { position: absolute; z-index: 10; top: calc(100% + 6px); left: 0; width: 100%; max-height: 240px; overflow-y: auto; border: 1px solid var(--competition-border); border-radius: 8px; background: var(--competition-surface); box-shadow: 0 12px 24px var(--competition-border-soft); padding: 5px; }
+.club-dashboard-club-switcher-menu { position: absolute; z-index: 10; top: calc(100% + 6px); left: 0; width: 100%; border: 1px solid var(--competition-border); border-radius: 8px; background: var(--competition-surface); box-shadow: 0 12px 24px var(--competition-border-soft); padding: 5px; }
+.club-dashboard-club-options { max-height: 200px; overflow-y: auto; }
 .club-dashboard-club-switcher-menu button { width: 100%; border: 0; border-radius: 5px; background: transparent; color: var(--competition-text-body); padding: 10px 9px; font: inherit; font-size: 14px; font-weight: 800; text-align: left; }
-.club-dashboard-club-switcher-menu button:hover, .club-dashboard-club-switcher-menu button[aria-selected='true'] { background: var(--competition-surface-accent); color: var(--competition-text-strong); }
+.club-dashboard-club-switcher-menu button:hover, .club-dashboard-club-switcher-menu button[aria-checked='true'] { background: var(--competition-surface-accent); color: var(--competition-text-strong); }
+.club-dashboard-club-switcher-menu .club-dashboard-create-club { margin-top: 4px; border-top: 1px solid var(--competition-border); border-radius: 0; }
 .club-dashboard-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin: 30px 0 22px; }
 .club-dashboard-heading h1, .club-dashboard-card h2 { margin: 0; color: var(--competition-text-strong); font-weight: 900; }
 .club-dashboard-heading h1 { font-size: 25px; }
@@ -77,14 +84,67 @@
 .club-dashboard-label { color: var(--competition-text-muted); font-size: 12px; font-weight: 800; }
 .club-dashboard-number { display: block; margin: 10px 0 5px; color: var(--competition-text-strong); font-size: 28px; line-height: 1.15; }
 .club-dashboard-ratio { display: flex; height: 8px; overflow: hidden; margin-top: 13px; border-radius: 999px; background: var(--competition-surface-soft); }.club-dashboard-ratio span { min-width: 0; }.club-dashboard-ratio-member { background: var(--competition-primary); }.club-dashboard-ratio-guest { background: var(--competition-warning); }
-.club-dashboard-details { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(360px, .85fr); gap: 14px; margin-top: 14px; }
+.club-dashboard-overview {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(360px, .85fr);
+  grid-template-areas: "note note" "kpis kpis" "members competitions";
+  gap: 14px;
+}
+.club-dashboard-overview > .club-dashboard-statistics-note { grid-area: note; margin-bottom: 2px; }
+.club-dashboard-overview > .club-dashboard-kpis { grid-area: kpis; min-width: 0; }
+.club-dashboard-overview > .club-dashboard-member-panel { grid-area: members; min-width: 0; }
+.club-dashboard-overview > .club-dashboard-competition-panel { grid-area: competitions; min-width: 0; }
 .club-dashboard-card h2 { font-size: 15px; }
 .club-dashboard-section-header { margin-bottom: 16px; }.club-dashboard-section-header h2 { font-size: 16px; }.club-dashboard-section-header p { margin-top: 4px; font-size: 12px; }
+.club-dashboard-heading-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+.club-dashboard-create-competition {
+  min-height: 36px;
+  border: 1px solid var(--competition-primary);
+  border-radius: 7px;
+  background: var(--competition-primary);
+  padding: 0 10px;
+  color: var(--competition-text-inverse);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.club-dashboard-competition-heading { padding-bottom: 16px; border-bottom: 1px solid var(--competition-border); margin-bottom: 0; }
+.club-dashboard-competition-heading h2 { display: flex; align-items: center; gap: 9px; }
+.club-dashboard-competition-count { color: var(--competition-text-muted); font-size: 12px; font-weight: 600; }
+.club-dashboard-competition-list { list-style: none; margin: 0; padding: 0; }
+.club-dashboard-competition-item { min-width: 0; }
+.club-dashboard-competition-item + .club-dashboard-competition-item { border-top: 1px solid var(--competition-border-soft); }
+.club-dashboard-competition-link {
+  display: grid;
+  grid-template-columns: 48px minmax(0, 1fr) 16px;
+  align-items: center;
+  gap: 16px;
+  min-height: 104px;
+  border-radius: 6px;
+  margin: 0 -6px;
+  padding: 20px 6px;
+  color: var(--competition-text-strong);
+  text-decoration: none;
+}
+.club-dashboard-competition-link:hover { background: var(--competition-surface-soft); }
+.club-dashboard-competition-date { display: grid; justify-items: center; align-content: center; gap: 4px; min-height: 54px; padding-right: 12px; border-right: 1px solid var(--competition-border); font-variant-numeric: tabular-nums; }
+.club-dashboard-competition-month { color: var(--competition-text-muted); font-size: 11px; font-weight: 600; line-height: 1.2; }
+.club-dashboard-competition-day { color: var(--competition-text-strong); font-size: 27px; font-weight: 800; letter-spacing: -.04em; line-height: 1; }
+.club-dashboard-competition-info { display: grid; gap: 9px; min-width: 0; }
+.club-dashboard-competition-title { color: var(--competition-text-strong); font-size: 16px; font-weight: 800; line-height: 1.5; letter-spacing: -.025em; word-break: keep-all; overflow-wrap: anywhere; }
+.club-dashboard-competition-people { display: flex; flex-wrap: wrap; gap: 3px 8px; color: var(--competition-text-muted); font-size: 11px; line-height: 1.5; }
+.club-dashboard-competition-people b { color: var(--competition-text-body); font-weight: 600; }
+.club-dashboard-competition-arrow { color: var(--competition-text-disabled); }
+.club-dashboard-competition-link:hover .club-dashboard-competition-arrow { color: var(--competition-primary); }
+.club-dashboard-competition-panel :is(a, button):focus-visible { outline: 2px solid var(--competition-primary); outline-offset: 2px; }
 .club-dashboard-member-filters { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 8px; }.club-dashboard-member-filters button { border: 1px solid var(--competition-border-control); border-radius: 999px; background: var(--competition-surface); color: var(--competition-text-body); padding: 7px 9px; font-size: 11px; font-weight: 900; }.club-dashboard-member-filters button.active { border-color: var(--competition-primary); background: var(--competition-primary); color: var(--competition-text-inverse); }
 .club-dashboard-table-wrap { overflow-x: auto; }.club-dashboard-table { width: 100%; border-collapse: collapse; }.club-dashboard-table th { color: var(--competition-text-muted); font-size: 11px; font-weight: 900; letter-spacing: .04em; text-align: left; }.club-dashboard-table th, .club-dashboard-table td { border-bottom: 1px solid var(--competition-border); padding: 12px 8px; }.club-dashboard-table tr:last-child td { border-bottom: 0; }.club-dashboard-table td { color: var(--competition-text-body); font-size: 14px; font-weight: 700; }.club-dashboard-table td:first-child, .club-dashboard-table td:nth-child(2) { color: var(--competition-text-strong); font-weight: 900; }.club-dashboard-member-panel th:not(:first-child), .club-dashboard-member-panel td:not(:first-child) { text-align: right; }.club-dashboard-table .registration { color: var(--competition-ok); font-weight: 900; }.club-dashboard-table .not-attending { color: var(--competition-danger); font-weight: 900; }.club-dashboard-status { display: inline-block; border-radius: 999px; background: var(--competition-surface-accent); color: var(--competition-text-body); padding: 4px 7px; font-size: 11px; font-weight: 900; }.club-dashboard-status.cancelled { background: var(--competition-danger-bg); color: var(--competition-danger); }.club-dashboard-empty { padding: 18px 0; }
 .club-dashboard-member-paging { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 14px; color: var(--competition-text-muted); font-size: 11px; font-weight: 800; }.club-dashboard-member-paging nav { display: flex; gap: 4px; }.club-dashboard-member-paging button { min-width: 28px; height: 28px; border: 1px solid var(--competition-border-control); border-radius: 6px; background: var(--competition-surface); color: var(--competition-text-body); font-size: 12px; font-weight: 900; }.club-dashboard-member-paging button.active { border-color: var(--competition-primary); background: var(--competition-primary); color: var(--competition-text-inverse); }
 
 .club-member-management-heading { align-items: start; }
+.club-dashboard-settings { width: min(100%, 760px); }
+.club-dashboard-settings :is(input, textarea, select) { box-sizing: border-box; min-width: 0; }
 .club-member-management-actions, .club-member-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
 .club-member-status-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
 .club-member-summary.suspended .club-dashboard-number { color: var(--competition-warning); }
@@ -97,6 +157,7 @@
 .club-member-management-table { min-width: 700px; }.club-member-management-table th:last-child, .club-member-management-table td:last-child { text-align: right; }
 .club-member-management-table th { font-size: 13px; }
 .club-member-management-table td { font-size: 15px; padding-top: 15px; padding-bottom: 15px; }
+.club-member-management-table .club-member-action .club-button { display: inline-flex; align-items: center; gap: 6px; }
 .club-member-management-table .club-chip, .club-member-management-table .club-member-status { min-height: 28px; padding: 0 10px; font-size: 12px; }
 .club-member-status { display: inline-flex; min-height: 25px; align-items: center; border: 1px solid var(--competition-ok-border); border-radius: 999px; background: var(--competition-ok-bg); color: var(--competition-ok); padding: 0 8px; font-size: 11px; font-weight: 900; }.club-member-status.suspended { border-color: var(--competition-warning-border); background: var(--competition-warning-bg); color: var(--competition-warning); }.club-member-status.withdrawn { border-color: var(--competition-danger-border); background: var(--competition-danger-bg); color: var(--competition-danger); }
 .club-member-detail-form { display: grid; gap: 14px; width: min(100%, 760px); }.club-member-detail-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -729,10 +790,27 @@
 
 }
 
+@media (max-width: 1100px) {
+  .club-dashboard-overview {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "competitions" "note" "kpis" "members";
+  }
+  .club-dashboard-heading { align-items: start; flex-direction: column; }
+  .club-dashboard-heading-actions { width: 100%; justify-content: space-between; }
+  .club-dashboard-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .club-dashboard-kpis > :last-child { grid-column: 1 / -1; }
+}
+
+@media (max-width: 380px) {
+  .club-dashboard-create-competition { width: 100%; min-height: 44px; }
+}
+
 @media (max-width: 720px) {
+  .club-dashboard-kpis > .club-dashboard-card { padding: 14px; }
+  .club-dashboard-kpis p { font-size: 12px; word-break: keep-all; overflow-wrap: anywhere; }
   .club-dashboard-statistics-note-desktop { display: none; }
   .club-dashboard-statistics-note-mobile { display: block; }
-  .club-dashboard-page { display: block; }.club-dashboard-sidebar { display: none; }.club-dashboard-content { position: relative; padding: 0 18px 32px; }.club-dashboard-topbar { margin: 0 -18px; padding: 0 18px; }.club-dashboard-topbar > span { display: none; }.club-dashboard-club-switcher { width: 100%; min-width: 0; }.club-dashboard-mobile-menu-trigger { display: grid; flex: 0 0 auto; place-items: center; width: 40px; height: 40px; border: 1px solid var(--competition-border-control); border-radius: 8px; background: var(--competition-surface); color: var(--competition-text-strong); font-size: 22px; line-height: 1; }.club-dashboard-mobile-menu-backdrop { position: fixed; z-index: 30; inset: 0; display: block; background: color-mix(in srgb, var(--competition-text-strong) 45%, transparent); }.club-dashboard-mobile-menu { position: absolute; inset: 0 auto 0 0; display: grid; align-content: start; width: min(82vw, 300px); background: var(--competition-text-strong); color: var(--competition-text-inverse); box-shadow: 12px 0 24px var(--competition-border-soft); padding: 18px 14px; }.club-dashboard-mobile-menu-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 26px; padding: 0 8px; }.club-dashboard-mobile-menu-header strong { font-size: 19px; font-weight: 900; }.club-dashboard-mobile-menu-header button { width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: inherit; font-size: 26px; line-height: 1; }.club-dashboard-mobile-menu .club-dashboard-nav-label { margin: 0 8px 10px; }.club-dashboard-mobile-menu > button { border: 0; border-radius: 8px; background: transparent; color: inherit; padding: 13px 12px; font: inherit; font-size: 14px; font-weight: 900; text-align: left; }.club-dashboard-mobile-menu > button.active { background: var(--competition-primary-muted); }.club-dashboard-heading { align-items: start; flex-direction: column; }.club-dashboard-kpis, .club-dashboard-details { grid-template-columns: 1fr; }.club-dashboard-table th, .club-dashboard-table td { padding-left: 4px; padding-right: 4px; }
+  .club-dashboard-page { display: block; }.club-dashboard-sidebar { display: none; }.club-dashboard-content { position: relative; padding: 0 18px 32px; }.club-dashboard-topbar { margin: 0 -18px; padding: 0 18px; }.club-dashboard-topbar > span { display: none; }.club-dashboard-club-switcher { width: 100%; min-width: 0; }.club-dashboard-mobile-menu-trigger { display: grid; flex: 0 0 auto; place-items: center; width: 40px; height: 40px; border: 1px solid var(--competition-border-control); border-radius: 8px; background: var(--competition-surface); color: var(--competition-text-strong); font-size: 22px; line-height: 1; }.club-dashboard-mobile-menu-backdrop { position: fixed; z-index: 30; inset: 0; display: block; background: color-mix(in srgb, var(--competition-text-strong) 45%, transparent); }.club-dashboard-mobile-menu { position: absolute; inset: 0 auto 0 0; display: grid; align-content: start; width: min(82vw, 300px); background: var(--competition-text-strong); color: var(--competition-text-inverse); box-shadow: 12px 0 24px var(--competition-border-soft); padding: 18px 14px; }.club-dashboard-mobile-menu-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 26px; padding: 0 8px; }.club-dashboard-mobile-menu-header strong { font-size: 19px; font-weight: 900; }.club-dashboard-mobile-menu-header button { width: 36px; height: 36px; border: 0; border-radius: 8px; background: transparent; color: inherit; font-size: 26px; line-height: 1; }.club-dashboard-mobile-menu .club-dashboard-nav-label { margin: 0 8px 10px; }.club-dashboard-mobile-menu > button { border: 0; border-radius: 8px; background: transparent; color: inherit; padding: 13px 12px; font: inherit; font-size: 14px; font-weight: 900; text-align: left; }.club-dashboard-mobile-menu > button.active { background: var(--competition-primary-muted); }.club-dashboard-heading { align-items: start; flex-direction: column; }.club-dashboard-table th, .club-dashboard-table td { padding-left: 4px; padding-right: 4px; }
   .club-member-status-summary { gap: 8px; }
   .club-member-summary { padding: 12px 8px; text-align: center; }
   .club-member-summary .club-dashboard-label { font-size: 11px; }
@@ -774,7 +852,7 @@
   .club-member-management-table tbody { display: block; width: 100%; }
   .club-member-management-table tr {
     display: grid;
-    grid-template-columns: auto minmax(0, 1fr) auto auto;
+    grid-template-columns: auto fit-content(40%) minmax(0, 1fr) auto;
     align-items: center;
     gap: 4px 8px;
     border-bottom: 1px solid var(--competition-border);
@@ -789,11 +867,15 @@
     text-align: left;
     overflow-wrap: anywhere;
   }
-  .club-member-management-table .club-member-name { grid-column: 1 / 3; grid-row: 1; font-size: 15px; font-weight: 800; line-height: 1.4; }
-  .club-member-management-table .club-member-state { grid-column: 3; grid-row: 1 / 3; }
+  .club-member-management-table .club-member-name { grid-column: 1 / 4; grid-row: 1; font-size: 15px; font-weight: 800; line-height: 1.4; }
+  .club-member-management-table .club-member-state { display: flex; align-items: baseline; gap: 4px; grid-column: 3; grid-row: 2; }
   .club-member-management-table .club-member-gender { grid-column: 1; grid-row: 2; }
   .club-member-management-table .club-member-tier { grid-column: 2; grid-row: 2; color: var(--competition-text-muted); font-size: 12px; font-weight: 500; line-height: 1.5; }
-  .club-member-management-table .club-member-action { grid-column: 4; grid-row: 1 / 3; }
+  .club-member-management-table .club-member-tier::before,
+  .club-member-management-table .club-member-state::before { content: '·'; color: var(--competition-text-muted); }
+  .club-member-management-table .club-member-tier::before { margin-right: 4px; }
+  .club-member-management-table :is(.club-member-gender, .club-member-tier, .club-member-state) { align-self: start; }
+  .club-member-management-table .club-member-action { grid-column: 4; grid-row: 1 / 3; align-self: center; }
   .club-member-management-table .club-member-action .club-button {
     min-width: 0;
     min-height: 44px;
@@ -804,6 +886,7 @@
     color: var(--competition-text-body);
     font-size: 12px;
     font-weight: 500;
+    white-space: nowrap;
   }
   .club-member-management-table .club-member-action .club-button:hover { text-decoration: underline; }
   .club-member-management-table .club-chip,
@@ -818,7 +901,7 @@
     font-weight: 500;
     white-space: nowrap;
   }
-  .club-member-management-table td[colspan] { grid-column: 1 / -1; line-height: 1.5; }
+  .club-member-management-table td[colspan] { grid-column: 1 / -1; line-height: 1.5; text-align: left; }
   .club-member-management-panel .club-dashboard-member-paging { flex-wrap: wrap; }
   .club-member-management-panel .club-dashboard-member-paging nav { max-width: 100%; flex-wrap: wrap; }
 }

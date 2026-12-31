@@ -5,6 +5,7 @@ function ClubForm({
   onSubmit,
   onChange,
   onBack,
+  backLabel = '목록으로',
   onDelete,
 }) {
   const skillTiers = form.skillTiers ?? [];
@@ -126,7 +127,7 @@ function ClubForm({
         {submitLabel}
       </button>
       <button className="club-button full" type="button" onClick={onBack}>
-        목록으로
+        {backLabel}
       </button>
       {onDelete && (
         <div className="club-danger-zone">

@@ -23,13 +23,10 @@ function ClubAccountManagementPage({ currentUser }) {
   const load = async () => {
     const [accountsResponse, invitationResponse] = await Promise.all([
       getClubAccounts(clubPublicId),
-      getClubAccountInvitation(clubPublicId).catch((requestError) => {
-        if (requestError?.response?.status === 404) return null;
-        throw requestError;
-      }),
+      getClubAccountInvitation(clubPublicId),
     ]);
     setAccounts(unwrapData(accountsResponse, []));
-    setInvitation(invitationResponse ? unwrapData(invitationResponse, null) : { active: false, expiresAt: null });
+    setInvitation(unwrapData(invitationResponse, null));
     setInvitationLink(sessionStorage.getItem(invitationStorageKey) ?? '');
   };
 

@@ -2,6 +2,7 @@ package com.tennisfolio.Tennisfolio.club.service;
 
 import com.tennisfolio.Tennisfolio.club.dto.ClubAccountInvitationIssueResponse;
 import com.tennisfolio.Tennisfolio.club.dto.ClubAccountInvitationPreviewResponse;
+import com.tennisfolio.Tennisfolio.club.dto.ClubAccountInvitationStatusResponse;
 import com.tennisfolio.Tennisfolio.club.entity.Club;
 import com.tennisfolio.Tennisfolio.club.entity.ClubAccount;
 import com.tennisfolio.Tennisfolio.club.entity.ClubAccountInvitation;
@@ -30,6 +31,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 @ExtendWith(MockitoExtension.class)
@@ -133,6 +135,57 @@ class ClubAccountInvitationServiceTest {
 
         assertThat(response.getClubName()).isEqualTo("Morning Tennis");
         assertThat(response.getClubPublicId()).isEqualTo(club.getPublicId());
+    }
+
+    @Test
+    void getInvitationStatus_returnsInactiveWhenNeverIssued() {
+        Club club = club();
+        when(clubAccessService.requireOwner("club", 10L)).thenReturn(club);
+        when(invitationRepository.findByClub(club)).thenReturn(Optional.empty());
+
+        ClubAccountInvitationStatusResponse response = service.getInvitationStatus("club", 10L);
+
+        assertThat(response.isActive()).isFalse();
+        assertThat(response.getExpiresAt()).isNull();
+    }
+
+    @Test
+    void getInvitationStatus_returnsActiveInvitationAndExpiration() {
+        Club club = club();
+        LocalDateTime expiresAt = LocalDateTime.now().plusHours(3);
+        ClubAccountInvitation invitation = invitation(club, "token-id", "hash", expiresAt);
+        when(clubAccessService.requireOwner("club", 10L)).thenReturn(club);
+        when(invitationRepository.findByClub(club)).thenReturn(Optional.of(invitation));
+
+        ClubAccountInvitationStatusResponse response = service.getInvitationStatus("club", 10L);
+
+        assertThat(response.isActive()).isTrue();
+        assertThat(response.getExpiresAt()).isEqualTo(expiresAt);
+    }
+
+    @Test
+    void getInvitationStatus_returnsInactiveForExpiredInvitation() {
+        Club club = club();
+        LocalDateTime expiresAt = LocalDateTime.now().minusSeconds(1);
+        ClubAccountInvitation invitation = invitation(club, "token-id", "hash", expiresAt);
+        when(clubAccessService.requireOwner("club", 10L)).thenReturn(club);
+        when(invitationRepository.findByClub(club)).thenReturn(Optional.of(invitation));
+
+        ClubAccountInvitationStatusResponse response = service.getInvitationStatus("club", 10L);
+
+        assertThat(response.isActive()).isFalse();
+        assertThat(response.getExpiresAt()).isEqualTo(expiresAt);
+    }
+
+    @Test
+    void getInvitationStatus_rejectsUnauthorizedAccountBeforeInvitationLookup() {
+        when(clubAccessService.requireOwner("club", 20L))
+                .thenThrow(new ResponseStatusException(HttpStatus.FORBIDDEN));
+
+        assertThatThrownBy(() -> service.getInvitationStatus("club", 20L))
+                .isInstanceOfSatisfying(ResponseStatusException.class, error ->
+                        assertThat(error.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+        verifyNoInteractions(invitationRepository);
     }
 
     private static Club club() {

@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import ClubCreateView from '../../components/club/ClubCreateView';
 import { createClub } from '../../utils/clubApi';
 import ClubAuthRequired from './ClubAuthRequired';
+import { rememberSelectedClub } from './entry/lastSelectedClubStorage';
 import {
   clubPayload,
   emptyClubForm,
@@ -45,10 +46,9 @@ function ClubCreatePage({ currentUser }) {
       const response = await createClub(clubPayload(clubForm, name));
       const nextPublicId = unwrapData(response, {})?.publicId;
 
+      if (nextPublicId) rememberSelectedClub(currentUser.userId, nextPublicId);
       setClubForm(emptyClubForm);
-      navigate(nextPublicId ? `/clubs/${nextPublicId}` : '/clubs', {
-        state: { activeTab: 'members' },
-      });
+      navigate(nextPublicId ? `/clubs/${nextPublicId}/dashboard` : '/clubs');
     } catch (requestError) {
       setError(errorMessage(requestError, '클럽을 만들지 못했습니다.'));
     } finally {

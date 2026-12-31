@@ -24,10 +24,9 @@ import MyCompetitions from './page/MyCompetitions.jsx';
 import ClubCompetitionCreatePage from './page/club/ClubCompetitionCreatePage.jsx';
 import MeetingRetired from './page/MeetingRetired.jsx';
 import ClubCreatePage from './page/club/ClubCreatePage.jsx';
-import ClubDetailPage from './page/club/ClubDetailPage.jsx';
 import ClubDashboardPage from './page/club/ClubDashboardPage.jsx';
 import ClubEditPage from './page/club/ClubEditPage.jsx';
-import ClubListPage from './page/club/ClubListPage.jsx';
+import ClubEntryPage from './page/club/ClubEntryPage.jsx';
 import ClubMemberBulkAddPage from './page/club/ClubMemberBulkAddPage.jsx';
 import ClubMemberManagementPage from './page/club/ClubMemberManagementPage.jsx';
 import ClubMemberDetailPage from './page/club/ClubMemberDetailPage.jsx';
@@ -61,6 +60,11 @@ function CompetitionManageRedirect() {
   );
 }
 
+
+function ClubDashboardRedirect({ section = '' }) {
+  const { publicId, clubPublicId } = useParams();
+  return <Navigate to={`/clubs/${clubPublicId ?? publicId}/dashboard${section ? `/${section}` : ''}`} replace />;
+}
 
 function AnalyticsRouteTracker() {
   const location = useLocation();
@@ -115,14 +119,14 @@ function App() {
         <Routes>
           <Route path="/" element={<Competition />} />
           <Route path="/me/competitions" element={<MyCompetitions />} />
-          <Route path="/clubs" element={<ClubListPage currentUser={currentUser} />} />
+          <Route path="/clubs" element={<ClubEntryPage currentUser={currentUser} />} />
           <Route
             path="/clubs/new"
             element={<ClubCreatePage currentUser={currentUser} />}
           />
           <Route
             path="/clubs/:publicId"
-            element={<ClubDetailPage currentUser={currentUser} />}
+            element={<ClubDashboardRedirect />}
           />
           <Route
             path="/clubs/:clubPublicId/dashboard"
@@ -158,13 +162,18 @@ function App() {
           />
           <Route
             path="/clubs/:publicId/edit"
+            element={<ClubDashboardRedirect section="settings" />}
+          />
+          <Route
+            path="/clubs/:clubPublicId/dashboard/settings"
             element={<ClubEditPage currentUser={currentUser} />}
           />
           <Route
             path="/clubs/:publicId/members/bulk"
-            element={<ClubMemberBulkAddPage currentUser={currentUser} />}
+            element={<ClubDashboardRedirect section="members/paste" />}
           />
-          <Route path="/clubs/:clubPublicId/competitions/new" element={<ClubCompetitionCreatePage currentUser={currentUser} />} />
+          <Route path="/clubs/:clubPublicId/competitions/new" element={<ClubDashboardRedirect section="competitions/new" />} />
+          <Route path="/clubs/:clubPublicId/dashboard/competitions/new" element={<ClubCompetitionCreatePage currentUser={currentUser} />} />
           <Route path="/clubs/:clubPublicId/meetings/*" element={<MeetingRetired />} />
           <Route path="/meetings/*" element={<MeetingRetired />} />
           <Route path="/competitions/:publicId" element={<CompetitionDetail />} />

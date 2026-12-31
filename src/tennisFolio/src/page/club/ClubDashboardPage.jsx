@@ -5,7 +5,6 @@ import DashboardStatisticsNote from '../../components/club/dashboard/DashboardSt
 import MemberParticipationPanel from '../../components/club/dashboard/MemberParticipationPanel';
 import MonthlyCompetitionsPanel from '../../components/club/dashboard/MonthlyCompetitionsPanel';
 import ClubDashboardLayout from '../../components/club/dashboard/ClubDashboardLayout';
-import ClubMessage from '../../components/club/ClubMessage';
 import ClubState from '../../components/club/ClubState';
 import { getClubDashboard } from '../../utils/clubApi';
 import ClubAuthRequired from './ClubAuthRequired';
@@ -41,9 +40,10 @@ function ClubDashboardPage({ currentUser }) {
   const [memberFilter, setMemberFilter] = useState('all');
   const [memberPage, setMemberPage] = useState(0);
   const requestedMonth = parseMonthValue(searchParams.get('month'));
+  const requestedYear = requestedMonth?.year;
+  const requestedMonthNumber = requestedMonth?.month;
   const selectedMonth = requestedMonth ?? parseMonthValue(currentMonthValue());
-  const currentMonth = currentMonthValue();
-  const isNextMonthDisabled = selectedMonth.value >= currentMonth;
+  const isFutureMonth = selectedMonth.value > currentMonthValue();
 
   const loadDashboard = useCallback(() => {
     if (!currentUser || !clubPublicId) {
@@ -55,8 +55,8 @@ function ClubDashboardPage({ currentUser }) {
     setError('');
 
     getClubDashboard(clubPublicId, {
-      year: requestedMonth?.year,
-      month: requestedMonth?.month,
+      year: requestedYear,
+      month: requestedMonthNumber,
       memberFilter,
       page: memberPage,
     })
@@ -64,7 +64,7 @@ function ClubDashboardPage({ currentUser }) {
         if (!cancelled) {
           const nextDashboard = unwrapData(response, null);
           setDashboard(nextDashboard);
-          if (!requestedMonth && nextDashboard?.period && nextDashboard.hasCompetitionHistory !== false) {
+          if (!requestedYear && nextDashboard?.period && nextDashboard.hasCompetitionHistory !== false) {
             setSearchParams((currentParams) => {
               if (currentParams.has('month')) {
                 return currentParams;
@@ -94,7 +94,7 @@ function ClubDashboardPage({ currentUser }) {
     return () => {
       cancelled = true;
     };
-  }, [clubPublicId, currentUser, memberFilter, memberPage, requestedMonth?.month, requestedMonth?.year, setSearchParams]);
+  }, [clubPublicId, currentUser, memberFilter, memberPage, requestedMonthNumber, requestedYear, setSearchParams]);
 
   useEffect(() => loadDashboard(), [loadDashboard]);
 
@@ -122,7 +122,7 @@ function ClubDashboardPage({ currentUser }) {
         ) : !dashboard ? (
           <div className="club-dashboard-error-state">
             <ClubState
-              eyebrow="BACKOFFICE"
+              eyebrow="CLUB"
               title="대시보드를 불러올 수 없습니다"
               description={error || '잠시 후 다시 시도해 주세요.'}
             >
@@ -137,54 +137,60 @@ function ClubDashboardPage({ currentUser }) {
             </ClubState>
           </div>
         ) : (
-          dashboard.hasCompetitionHistory === false ? (
-            <div className="club-dashboard-error-state">
-              <ClubState
-                eyebrow="BACKOFFICE"
-                title="아직 대진표 이력이 없습니다"
-                description="첫 대진표를 만들면 월별 운영 현황과 회원 참여를 확인할 수 있습니다."
-              >
-                <button
-                  className="club-button primary"
-                  type="button"
-                  onClick={() => navigate(`/clubs/${clubPublicId}/competitions/new`)}
-                >
-                  대진표 만들기
-                </button>
-              </ClubState>
-            </div>
-          ) : (
           <>
             <header className="club-dashboard-heading">
               <div>
                 <h1>월별 운영 현황</h1>
-                <p>선택한 달의 대진표와 회원 참여를 확인합니다.</p>
+                <p>{isFutureMonth ? '예정된 대진표와 등록 참가 현황입니다. 실제 출석과는 다릅니다.' : '선택한 달의 대진표와 회원 참여를 확인합니다.'}</p>
               </div>
-              <div className="club-dashboard-month-nav" aria-label="기준 월 이동">
-                <button type="button" aria-label="이전 달" onClick={() => changeMonth(-1)}>‹</button>
-                <strong>{selectedMonth.year}년 {selectedMonth.month}월</strong>
-                <button type="button" aria-label="다음 달" disabled={isNextMonthDisabled} onClick={() => changeMonth(1)}>›</button>
+              <div className="club-dashboard-heading-actions">
+                <div className="club-dashboard-month-nav" aria-label="기준 월 이동">
+                  <button type="button" aria-label="이전 달" onClick={() => changeMonth(-1)}>‹</button>
+                  <strong>{selectedMonth.year}년 {selectedMonth.month}월</strong>
+                  <button type="button" aria-label="다음 달" onClick={() => changeMonth(1)}>›</button>
+                </div>
+                <button className="club-dashboard-create-competition" type="button" onClick={() => navigate(`/clubs/${clubPublicId}/dashboard/competitions/new`)}>
+                  대진표 만들기
+                </button>
               </div>
             </header>
-            <ClubMessage error={error} />
-            <DashboardStatisticsNote />
-              <DashboardKpiCards dashboard={dashboard} />
-            <section className="club-dashboard-details">
-              <MemberParticipationPanel
-                activeMemberCount={dashboard.activeMemberCount}
-                participation={dashboard.memberParticipation}
-                memberFilter={memberFilter}
-                onFilterChange={changeMemberFilter}
-                onPageChange={setMemberPage}
-              />
-              <MonthlyCompetitionsPanel
-                competitions={dashboard.competitions ?? []}
-                year={dashboard.period?.year ?? selectedMonth.year}
-                month={dashboard.period?.month ?? selectedMonth.month}
-              />
-            </section>
+            {dashboard.hasCompetitionHistory === false ? (
+              <div className="club-dashboard-error-state club-dashboard-empty-state">
+                <ClubState
+                  eyebrow="CLUB"
+                  title="선택한 달에 대진표가 없습니다"
+                  description="다른 달의 대진표를 확인하거나 새 대진표를 만들어 보세요."
+                >
+                  <button
+                    className="club-button primary"
+                    type="button"
+                    onClick={() => navigate(`/clubs/${clubPublicId}/dashboard/competitions/new`)}
+                  >
+                    대진표 만들기
+                  </button>
+                </ClubState>
+              </div>
+            ) : (
+              <>
+                <div className="club-dashboard-overview">
+                  <MonthlyCompetitionsPanel
+                    competitions={dashboard.competitions ?? []}
+                    year={dashboard.period?.year ?? selectedMonth.year}
+                    month={dashboard.period?.month ?? selectedMonth.month}
+                  />
+                  <DashboardStatisticsNote />
+                  <DashboardKpiCards dashboard={dashboard} />
+                  <MemberParticipationPanel
+                    activeMemberCount={dashboard.activeMemberCount}
+                    participation={dashboard.memberParticipation}
+                    memberFilter={memberFilter}
+                    onFilterChange={changeMemberFilter}
+                    onPageChange={setMemberPage}
+                  />
+                </div>
+              </>
+            )}
           </>
-          )
         )}
     </ClubDashboardLayout>
   );

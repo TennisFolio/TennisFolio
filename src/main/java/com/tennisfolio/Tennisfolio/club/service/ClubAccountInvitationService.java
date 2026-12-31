@@ -95,9 +95,9 @@ public class ClubAccountInvitationService {
     @Transactional(readOnly = true)
     public ClubAccountInvitationStatusResponse getInvitationStatus(String clubPublicId, Long currentUserId) {
         Club club = clubAccessService.requireOwner(clubPublicId, currentUserId);
-        ClubAccountInvitation invitation = invitationRepository.findByClub(club)
-                .orElseThrow(this::invitationNotFound);
-        return ClubAccountInvitationStatusResponse.from(invitation, LocalDateTime.now());
+        return invitationRepository.findByClub(club)
+                .map(invitation -> ClubAccountInvitationStatusResponse.from(invitation, LocalDateTime.now()))
+                .orElseGet(() -> new ClubAccountInvitationStatusResponse(false, null));
     }
 
     private ClubAccountInvitation reissue(

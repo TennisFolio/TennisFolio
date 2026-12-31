@@ -79,6 +79,29 @@ class ClubDashboardQueryRepositoryTest {
         assertThat(result.getMembers().getContent()).isEmpty();
     }
 
+    @Test
+    void nextYearMonthIncludesScheduledCompetitionsAndExcludesOtherMonthsClubsAndDeleted() {
+        Club club = clubs.saveAndFlush(new Club("Club", null, 1L));
+        Club other = clubs.saveAndFlush(new Club("Other", null, 2L));
+        LocalDateTime from = LocalDateTime.of(2027, 1, 1, 0, 0);
+        LocalDateTime to = LocalDateTime.of(2027, 1, 31, 23, 59, 59, 999999999);
+        Competition first = competition(club, from);
+        Competition last = competition(club, to.withNano(0));
+        competition(club, from.minusSeconds(1));
+        competition(club, to.plusNanos(1));
+        competition(other, from);
+        Competition deleted = competition(club, from.plusDays(1));
+        deleted.delete(from.minusDays(1));
+        competitions.saveAndFlush(deleted);
+
+        ClubDashboardMonthlyData result = dashboard.findMonthlyDashboardData(club.getId(), from, to,
+                ClubDashboardMemberFilter.ALL, 0, 10);
+
+        assertThat(result.getCompetitionCount()).isEqualTo(2);
+        assertThat(result.getCompetitions()).extracting(ClubDashboardMonthlyCompetition::getPublicId)
+                .containsExactly(first.getPublicId(), last.getPublicId());
+    }
+
     private Competition competition(Club club, LocalDateTime at) {
         Competition c = new Competition("Competition", 4, 0, 1, 2, 1L, Competition.CompetitionMode.FIXED_SCHEDULE);
         c.connectClub(club.getId(), at);
