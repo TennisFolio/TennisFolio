@@ -32,27 +32,31 @@ function ClubEditView({
           eyebrow={club.name}
           title="관리자만 사용할 수 있습니다"
           description="클럽 정보 수정은 클럽 관리자에게만 열려 있습니다."
-          actionLabel="클럽 상세"
+          actionLabel="대시보드"
           onAction={onBack}
         />
       )}
       {club && isAdmin && (
         <>
-          <header className="club-page-head">
-            <span className="club-eyebrow">클럽 정보 수정</span>
-            <h1>{club.name}</h1>
-            <p>클럽명과 소개를 수정합니다.</p>
+          <header className="club-dashboard-heading">
+            <div>
+              <h1>클럽 정보 수정</h1>
+              <p>{club.name}의 이름과 실력 등급, 소개를 관리합니다.</p>
+            </div>
           </header>
           <ClubMessage notice={notice} error={error} />
-          <ClubForm
-            form={form}
-            submitLabel="저장"
-            isSaving={isSaving}
-            onSubmit={onSubmit}
-            onChange={onChange}
-            onBack={onBack}
-            onDelete={onDelete}
-          />
+          <section className="club-dashboard-card">
+            <ClubForm
+              form={form}
+              submitLabel="저장"
+              isSaving={isSaving}
+              onSubmit={onSubmit}
+              onChange={onChange}
+              onBack={onBack}
+              backLabel="취소"
+              onDelete={onDelete}
+            />
+          </section>
         </>
       )}
     </>

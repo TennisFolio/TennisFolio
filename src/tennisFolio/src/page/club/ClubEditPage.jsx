@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
 import ClubEditView from '../../components/club/ClubEditView';
+import ClubDashboardLayout from '../../components/club/dashboard/ClubDashboardLayout';
 import { isClubOperator } from '../../components/club/clubUtils';
 import { deleteClub, getClub, updateClub } from '../../utils/clubApi';
 import ClubAuthRequired from './ClubAuthRequired';
@@ -15,8 +16,16 @@ import {
 import '../Club.css';
 
 function ClubEditPage({ currentUser }) {
+  const { clubPublicId } = useParams();
+  if (!currentUser) return <ClubAuthRequired />;
+  return <ClubDashboardLayout clubPublicId={clubPublicId} currentUser={currentUser} activeMenu="settings">
+    <ClubEditForm key={`${clubPublicId}:${currentUser.userId}`} currentUser={currentUser} />
+  </ClubDashboardLayout>;
+}
+
+function ClubEditForm({ currentUser }) {
   const navigate = useNavigate();
-  const { publicId } = useParams();
+  const { clubPublicId } = useParams();
   const currentUserId = currentUser?.userId;
   const [selectedClub, setSelectedClub] = useState(null);
   const [clubForm, setClubForm] = useState(emptyClubForm);
@@ -33,7 +42,7 @@ function ClubEditPage({ currentUser }) {
   };
 
   useEffect(() => {
-    if (currentUserId == null || !publicId) {
+    if (currentUserId == null || !clubPublicId) {
       return;
     }
 
@@ -42,7 +51,7 @@ function ClubEditPage({ currentUser }) {
     setError('');
     setSelectedClub(null);
 
-    getClub(publicId)
+    getClub(clubPublicId)
       .then((response) => {
         if (!cancelled) {
           const club = normalizeClub(unwrapData(response, null));
@@ -68,7 +77,7 @@ function ClubEditPage({ currentUser }) {
     return () => {
       cancelled = true;
     };
-  }, [currentUserId, publicId]);
+  }, [currentUserId, clubPublicId]);
 
   const handleUpdateClub = async (event) => {
     event.preventDefault();
@@ -93,7 +102,7 @@ function ClubEditPage({ currentUser }) {
 
     try {
       await updateClub(selectedClub.publicId, clubPayload(clubForm, name));
-      navigate(`/clubs/${selectedClub.publicId}`);
+      navigate(`/clubs/${selectedClub.publicId}/dashboard`);
     } catch (requestError) {
       setError(errorMessage(requestError, '클럽 정보를 수정하지 못했습니다.'));
     } finally {
@@ -119,12 +128,8 @@ function ClubEditPage({ currentUser }) {
     }
   };
 
-  if (!currentUser) {
-    return <ClubAuthRequired />;
-  }
-
   return (
-    <main className="club-mobile-page">
+    <section className="club-dashboard-settings">
       <ClubEditView
         club={selectedClub}
         form={clubForm}
@@ -135,11 +140,11 @@ function ClubEditPage({ currentUser }) {
         isSaving={isSaving}
         onSubmit={handleUpdateClub}
         onChange={setClubForm}
-        onBack={() => navigate(selectedClub ? `/clubs/${selectedClub.publicId}` : '/clubs')}
+        onBack={() => navigate(selectedClub ? `/clubs/${selectedClub.publicId}/dashboard` : '/clubs')}
         onDelete={handleDeleteClub}
         onBackToClubs={() => navigate('/clubs')}
       />
-    </main>
+    </section>
   );
 }
 

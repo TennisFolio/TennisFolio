@@ -15,8 +15,6 @@ import java.time.Clock;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ClubDashboardQueryService {
@@ -55,7 +53,7 @@ public class ClubDashboardQueryService {
             int page
     ) {
         if (requestedMonth != null) {
-            return dashboardMonthSelection(club.getId(), requireSelectableMonth(requestedMonth), memberFilter, page, true);
+            return dashboardMonthSelection(club.getId(), requestedMonth, memberFilter, page, true);
         }
 
         YearMonth currentMonth = YearMonth.from(LocalDate.now(clock));
@@ -97,14 +95,6 @@ public class ClubDashboardQueryService {
                 10
         );
         return new DashboardMonthSelection(period, dashboardData, hasCompetitionHistory);
-    }
-
-    private YearMonth requireSelectableMonth(YearMonth yearMonth) {
-        YearMonth currentMonth = YearMonth.from(LocalDate.now(clock));
-        if (yearMonth.isAfter(currentMonth)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "미래 월은 조회할 수 없습니다.");
-        }
-        return yearMonth;
     }
 
     private ClubDashboardResponse toResponse(

@@ -5,6 +5,16 @@
   line-height: 1.5;
 }
 
+.club-dashboard-competition-create {
+  width: min(100%, 1000px);
+  padding-bottom: 16px;
+}
+
+.club-dashboard-competition-create .competition-panel {
+  border-radius: 12px;
+  box-shadow: none;
+}
+
 .club-competition-back {
   display: inline-flex;
   margin-bottom: 14px;
@@ -17,6 +27,26 @@
 .club-competition-create form {
   display: grid;
   gap: 16px;
+}
+
+.club-competition-inputs,
+.club-competition-review {
+  display: grid;
+  align-content: start;
+  gap: 16px;
+  min-width: 0;
+}
+
+.club-competition-review > .competition-message {
+  margin: 0;
+}
+
+@media (min-width: 1200px) {
+  .club-dashboard-competition-create form {
+    grid-template-columns: minmax(0, 1fr) 280px;
+    align-items: start;
+    gap: 20px;
+  }
 }
 
 .club-competition-create > .competition-message {

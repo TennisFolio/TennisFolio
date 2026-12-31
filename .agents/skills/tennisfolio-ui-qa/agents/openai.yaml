@@ -1,0 +1,4 @@
+interface:
+  display_name: "Tennisfolio 화면 QA"
+  short_description: "모바일·PC 화면과 반응형 경계·사용자 동작을 브라우저에서 확인"
+  default_prompt: "$tennisfolio-ui-qa로 현재 변경 화면을 모바일·PC에서 확인하고 시각 문제와 동작 결과를 구분해 보고해줘."

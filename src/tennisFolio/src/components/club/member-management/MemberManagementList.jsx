@@ -1,7 +1,7 @@
 import { genderLabel } from '../clubUtils';
 
 const statusLabels = {
-  ACTIVE: '활동',
+  ACTIVE: '활동 중',
   SUSPENDED: '휴면',
   WITHDRAWN: '탈퇴',
 };
@@ -32,7 +32,7 @@ function MemberManagementList({ members, allMembers, memberStatus, keyword, isLo
       <section className="club-dashboard-card club-member-management-panel">
         <header className="club-dashboard-section-header">
           <h2>회원 목록</h2>
-          <p>{memberStatus === 'ALL' ? '전체 회원' : `${statusLabels[memberStatus]} 회원`}을 표시합니다.</p>
+          <p>{memberStatus === 'ALL' ? '전체 회원' : memberStatus === 'ACTIVE' ? '활동 중인 회원' : `${statusLabels[memberStatus]} 회원`}을 표시합니다.</p>
         </header>
         <div className="club-member-management-filters">
           <input
@@ -65,7 +65,7 @@ function MemberManagementList({ members, allMembers, memberStatus, keyword, isLo
                   <td className="club-member-gender"><span className={`club-chip ${member.gender === 'FEMALE' ? 'female' : 'male'}`}>{genderLabel(member.gender)}</span></td>
                   <td className="club-member-tier">{member.skillTierName ?? '미정'}</td>
                   <td className="club-member-state"><span className={`club-member-status ${member.memberStatus.toLowerCase()}`}>{statusLabels[member.memberStatus]}</span></td>
-                  <td className="club-member-action"><button className="club-button small" type="button" aria-label={`${member.name} ${member.memberStatus === 'WITHDRAWN' ? '복구' : '수정'}`} onClick={() => onOpenMember(member.id)}>{member.memberStatus === 'WITHDRAWN' ? '복구' : '수정'}</button></td>
+                  <td className="club-member-action"><button className="club-button small" type="button" aria-label={`${member.name} 회원 상세`} onClick={() => onOpenMember(member.id)}>상세 <span aria-hidden="true">›</span></button></td>
                 </tr>
               ))}
             </tbody>

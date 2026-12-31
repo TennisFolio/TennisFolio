@@ -22,6 +22,7 @@ ADMIN -> 클럽 계정 -> Account 이름 확인 또는 클럽 탈퇴
 - OWNER는 여러 명일 수 있지만 역할 변경, 계정 제거, 자진 탈퇴로 OWNER가 0명이 되는 요청은 `409`으로 거부한다.
 - 초대는 `ClubAccountInvitation` 한 행으로 클럽당 하나의 재사용 가능한 링크를 관리한다. 3시간 유효, 인원 제한 없음, 새 링크 발급 시 기존 토큰 무효화, 수동 종료 가능, DB에는 토큰 해시만 저장한다.
 - 초대 수락은 로그인 필수이며 입력 없이 전역 `User.nickName`으로 참여한다. 기존 ClubAccount가 있으면 역할을 보존하고 성공 응답한다.
+- OWNER의 초대 상태 조회는 미발급 상태에도 `200`과 `{ active: false, expiresAt: null }`을 반환한다. 유효하지 않은 토큰의 미리보기·수락은 기존 `404`를 유지한다.
 - 클럽 소속 Meeting과 참석자 정보는 OWNER/ADMIN만 조회·변경한다. 공개 Meeting 상세/참석 응답은 독립 Meeting에만 유지한다. Competition 공개 URL과 결과 조회는 유지한다.
 - 기존 클럽, 클럽 소속 모임·참석 데이터는 배포 전 백업 뒤 초기화하고 이전하지 않는다. 독립 Meeting과 Competition은 보존한다.
 - OWNER 메뉴는 `클럽 계정 관리`(`/dashboard/accounts`), ADMIN 메뉴는 `클럽 계정`(`/dashboard/account`)이다. ADMIN은 본인 수정 화면 외 계정 관리 API와 화면을 볼 수 없다.
@@ -109,3 +110,26 @@ ADMIN -> 클럽 계정 -> Account 이름 확인 또는 클럽 탈퇴
 | Date | Change | Reason |
 |---|---|---|
 | 2026-09-30 | 초기 spec 및 commit 단위 계획 작성 | ClubAccount 권한 분리와 ADMIN 초대 구현 범위 확정 |
+| 2026-12-29 | 미발급 초대 상태를 정상 응답으로 변경하고 프론트의 404 무시 처리 제거 | 계정 관리 진입 시 정상 상태에서 발생하던 404 해결 |
+
+## Session Handoff
+
+- 상태: VERIFY. 사용자 계정 관리 404 보고에 따른 수정이며 기존 대시보드 미커밋 변경은 보존했다.
+- 변경: `getInvitationStatus`에서 OWNER 확인 후 초대가 없으면 비활성 응답을 반환한다. 프론트는 실제 404를 오류로 처리한다.
+- 검증 권한: 테스트·빌드 실행 요청 없음. 서비스 회귀 테스트는 작성했으며 실행은 대기한다.
+- 다음 행동: 백엔드 재시작 후 미발급 클럽 계정 관리의 200 응답을 확인하고 허가 시 `rtk proxy .\gradlew.bat test --tests com.tennisfolio.Tennisfolio.club.service.ClubAccountInvitationServiceTest` 실행.
+
+## Verification Log
+
+| 범위 / 시나리오 | 명령 또는 수동 절차 | 결과 |
+|---|---|---|
+| API 경로·권한·빈 상태 | Controller/Service/FE 정적 대조 | 경로 일치, OWNER 검사 유지, 미발급은 비활성 응답으로 변경 |
+| 미발급·활성·만료·권한 거부 | 서비스 회귀 테스트 4건 추가 | SKIPPED: 실행 허가 없음 |
+| 로그인 후 실제 API·빌드 | 실행하지 않음 | SKIPPED: 별도 요청 없음 |
+
+### 2026-12-29 전체 검토 요청에 따른 후속 검증
+
+- 최신 권한: 사용자의 “수정한 부분에 대해서 전체적으로 검토 및 테스트 해줘” 요청으로 앞선 실행 대기를 해소했다. 제품 코드 수정·실제 DB 변경·커밋은 수행하지 않았다.
+- PASS: `rtk proxy .\gradlew.bat test --tests "com.tennisfolio.Tennisfolio.club.*" --tests "com.tennisfolio.Tennisfolio.matching.*"`에서 `ClubAccountInvitationServiceTest` 9건과 `ClubAccountInvitationControllerTest` 2건을 포함해 총 221건 통과. 미발급·활성·만료·권한 거부 회귀 테스트도 실제 실행했다.
+- PASS: 프론트 production build, 가상 API를 사용한 실제 브라우저에서 미발급 상태의 계정 관리 진입 및 OWNER→ADMIN 클럽 전환 경로 확인. ESLint 오류 0, 기존 effect 의존성 경고 1.
+- PARTIAL: 실제 OAuth 로그인과 서버 초대 발급/종료 통합 검증은 미실행. 전체 검토·브라우저 증거는 `docs/features/club-dashboard-entry.md` 최신 Verification Log 참조. 초대 상태 변경 자체에서 추가 결함은 발견하지 않았다.
